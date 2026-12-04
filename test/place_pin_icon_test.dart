@@ -30,7 +30,7 @@ void main() {
     final center = ui.Offset(pin.width / 2, pin.height / 2);
     final padding = _at(pin, center.dx.round() + 34, center.dy.round());
     expect(padding.a, 255);
-    expect(padding.rgb, 0xF3EFE5);
+    expect(padding.rgb, 0xF3E9D5);
 
     var bevel = 0;
     for (final pixel in pin.pixels) {
@@ -56,7 +56,7 @@ void main() {
     expect(verifiedPadding.rgb, 0x9C9A7B);
     expect(
       placePinSpec(MapStyleConfig.placeStateVerified).stroke,
-      const ui.Color(0xFF35483C),
+      const ui.Color(0xFF1E3B2F),
     );
     var verifiedBevel = 0;
     for (final pixel in verified.pixels) {
@@ -87,7 +87,7 @@ void main() {
     final frontDisk = front.pixels.firstWhere((pixel) {
       final dx = pixel.x - front.width / 2;
       final dy = pixel.y - front.height / 2;
-      return pixel.rgb == 0xF3EFE5 &&
+      return pixel.rgb == 0xF3E9D5 &&
           pixel.a == 255 &&
           dx * dx + dy * dy < 34 * 34;
     });
@@ -96,7 +96,7 @@ void main() {
       _at(front, frontDisk.x, frontDisk.y),
     );
     expect(stacked.a, 255);
-    expect(stacked.rgb, 0xF3EFE5);
+    expect(stacked.rgb, 0xF3E9D5);
     expect(stacked.rgb, isNot(behindGlyph.rgb));
   });
 }

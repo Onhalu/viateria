@@ -4,6 +4,7 @@ import 'app_button.dart';
 import 'brand_colors.dart';
 import 'brand_typography.dart';
 
+export 'accent_title.dart' show AccentTitle;
 export 'app_button.dart';
 export 'brand_colors.dart' show BrandColors, MapPalette;
 export 'brand_typography.dart' show BrandTypography, registerOnestLicense;
@@ -13,6 +14,7 @@ abstract final class AppTheme {
   static const forest = BrandColors.forest;
   static const sage = BrandColors.sage;
   static const cream = BrandColors.cream;
+  static const accent = BrandColors.accent;
   static const bark = BrandColors.bark;
   static const beige = BrandColors.beige;
   static const neutral = BrandColors.neutral;
@@ -47,8 +49,9 @@ abstract final class AppTheme {
   /// Heading family. Body styles leave the family unset and stay Roboto.
   static const displayFont = BrandTypography.family;
 
+  /// Forest at 8% (`0x14`). Const so callers can keep a const shadow list.
   static const cardShadow = [
-    BoxShadow(color: Color(0x1435483C), blurRadius: 16, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x141E3B2F), blurRadius: 16, offset: Offset(0, 4)),
   ];
 
   static ThemeData light() {
@@ -141,7 +144,7 @@ abstract final class AppTheme {
       iconButtonTheme: IconButtonThemeData(style: AppButtonThemes.icon()),
       chipTheme: ChipThemeData(
         backgroundColor: BrandColors.beige,
-        selectedColor: BrandColors.forest,
+        selectedColor: BrandColors.accent,
         disabledColor: BrandColors.beige,
         labelStyle: const TextStyle(
           color: BrandColors.forest,

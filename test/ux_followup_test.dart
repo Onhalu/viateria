@@ -868,7 +868,7 @@ void main() {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => taps++,
                 child: const ColoredBox(
-                  color: Color(0xFF35483C),
+                  color: BrandColors.forest,
                   child: SizedBox(width: 48, height: 48),
                 ),
               ),

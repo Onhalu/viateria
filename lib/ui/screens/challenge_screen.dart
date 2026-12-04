@@ -1111,7 +1111,7 @@ class _ChallengeProgress extends StatelessWidget {
                 FractionallySizedBox(
                   alignment: Alignment.centerLeft,
                   widthFactor: fraction,
-                  child: const ColoredBox(color: BrandColors.forest),
+                  child: const ColoredBox(color: BrandColors.accent),
                 ),
               ],
             ),

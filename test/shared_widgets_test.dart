@@ -57,8 +57,8 @@ void main() {
 
   test('splash uses cream, a forest bar, and the existing lockup', () {
     final html = File('web/index.html').readAsStringSync();
-    expect(html, contains('#F3EFE5'));
-    expect(html, contains('#35483C'));
+    expect(html, contains('#F3E9D5'));
+    expect(html, contains('#1E3B2F'));
     expect(html, contains('brand/vandery-lockup.png'));
     expect(html, contains('height: 2px'));
     expect(html, contains('prefers-reduced-motion'));

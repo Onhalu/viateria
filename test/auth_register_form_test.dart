@@ -267,7 +267,7 @@ void main() {
     final filled = FilledButtonTheme.of(signInContext).style;
     expect(
       filled?.backgroundColor?.resolve(<WidgetState>{}),
-      BrandColors.forest,
+      BrandColors.accent,
     );
     expect(
       filled?.foregroundColor?.resolve(<WidgetState>{}),
@@ -330,7 +330,7 @@ void main() {
     expect(decoration.labelStyle?.color, BrandColors.bark);
     expect(
       filled?.backgroundColor?.resolve(<WidgetState>{WidgetState.disabled}),
-      BrandColors.forest.withValues(alpha: 0.4),
+      BrandColors.accent.withValues(alpha: 0.4),
     );
     final divider = tester.widget<Divider>(find.byType(Divider).first);
     expect(divider.color, BrandColors.beige);
