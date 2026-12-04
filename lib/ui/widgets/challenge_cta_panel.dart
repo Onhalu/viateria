@@ -29,8 +29,10 @@ double contrastRatio(Color foreground, Color background) {
 
 /// Button and heading colours for one nav fill.
 ///
-/// Labels are forest-on-cream or cream-on-forest. Sage is never a fill or a
-/// label. The heading is the on-nav colour that clears 3:1.
+/// The diploma stays forest-on-cream or cream-on-forest. On light and mid
+/// navs the medal is the accent filled CTA (cream label on hot pink). Sage
+/// is never a fill or a label. The heading is the on-nav colour that clears
+/// 3:1.
 @immutable
 class ChallengeCtaChrome {
   const ChallengeCtaChrome({
@@ -77,7 +79,7 @@ class ChallengeCtaChrome {
         tone: tone,
         heading: heading,
         hairline: hairline,
-        medalFill: BrandColors.forest,
+        medalFill: BrandColors.accent,
         medalLabel: BrandColors.cream,
         medalSide: creamSide,
         diplomaFill: BrandColors.cream,
@@ -89,7 +91,7 @@ class ChallengeCtaChrome {
         tone: tone,
         heading: heading,
         hairline: hairline,
-        medalFill: BrandColors.forest,
+        medalFill: BrandColors.accent,
         medalLabel: BrandColors.cream,
         medalSide: BorderSide.none,
         diplomaFill: BrandColors.cream,
@@ -171,8 +173,9 @@ class ChallengeCtaPanel extends StatelessWidget {
   static const headingLines = 2;
 
   /// One upward shadow for the whole nav container. Forest at about 12%.
+  /// Const so the shell can keep the shadow list const.
   static const mergedShadow = BoxShadow(
-    color: Color(0x1F35483C),
+    color: Color(0x1F1E3B2F),
     blurRadius: 24,
     offset: Offset(0, -4),
   );

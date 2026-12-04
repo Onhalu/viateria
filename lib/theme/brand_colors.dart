@@ -2,12 +2,21 @@ import 'package:flutter/material.dart';
 
 /// Shared VANDERY tokens. [AppTheme] and map chrome both read these.
 ///
+/// 60–30–10 test palette: main [cream] `#F3E9D5`, secondary [forest]
+/// `#1E3B2F`, accent [accent] `#FF3EA5`. Sage, shell fill, neutral, beige,
+/// bark and error stay as they were.
+///
 /// Forbidden in UI: gold `#D4A017`, moss `#2D6A4F`, old forest `#1B4332`,
 /// old bark `#3D2914`, old cream `#F7F3E9`.
 abstract final class BrandColors {
-  static const forest = Color(0xFF35483C);
+  static const forest = Color(0xFF1E3B2F);
   static const sage = Color(0xFF9C9A7B);
-  static const cream = Color(0xFFF3EFE5);
+  static const cream = Color(0xFFF3E9D5);
+
+  /// 10% hot pink. Primary filled CTAs, the marked word in a hero H1,
+  /// small badges and counters. Map ink stays [forest]; see
+  /// `MapOverlayColors.accent`.
+  static const accent = Color(0xFFFF3EA5);
 
   /// Fill for the floating bottom nav and inset catalog welcome header.
   /// Greeting, search, and filter chips share this bar with the nav.
@@ -35,14 +44,15 @@ abstract final class BrandColors {
 
   /// Cream at ~94% opacity for catalog search on [shellFill], overlay
   /// chrome, and unverified POI disks.
-  static const creamFill = Color(0xF0F3EFE5);
-  static const creamRgba94 = 'rgba(243, 239, 229, 0.94)';
+  static const creamFill = Color(0xF0F3E9D5);
+  static const creamRgba94 = 'rgba(243, 233, 213, 0.94)';
 
-  static const forestHex = '#35483C';
+  static const forestHex = '#1E3B2F';
   static const sageHex = '#9C9A7B';
   static const shellFillHex = '#7D8B6A';
   static const barkHex = '#756653';
-  static const creamHex = '#F3EFE5';
+  static const creamHex = '#F3E9D5';
+  static const accentHex = '#FF3EA5';
 
   /// Verified map-pin disk. Sage, with the category bevel on top.
   static const verifiedFill = sage;

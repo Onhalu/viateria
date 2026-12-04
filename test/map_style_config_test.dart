@@ -42,7 +42,7 @@ void main() {
     expect(MapStyleConfig.diskStrokeWidth, 1.5);
     expect(MapStyleConfig.inChallengeDiskStrokeWidth, 2);
     expect(MapStyleConfig.verifiedDiskStrokeWidth, 1.5);
-    expect(MapStyleConfig.diskFillColor, '#F3EFE5');
+    expect(MapStyleConfig.diskFillColor, '#F3E9D5');
     expect(MapStyleConfig.outsideDiskFill, '#FAF8F2');
     expect(
       MapStyleConfig.pinImageId('city', 'inChallenge'),
@@ -63,10 +63,10 @@ void main() {
       contains(MapStyleConfig.selectedMarkerIconSize),
     );
     expect(MapStyleConfig.diskLayerId, 'poi-disks');
-    expect(MapStyleConfig.forestHex, '#35483C');
+    expect(MapStyleConfig.forestHex, '#1E3B2F');
     expect(MapStyleConfig.sageHex, '#9C9A7B');
     expect(MapStyleConfig.barkHex, '#756653');
-    expect(MapStyleConfig.creamHex, '#F3EFE5');
+    expect(MapStyleConfig.creamHex, '#F3E9D5');
     expect(MapStyleConfig.verifiedIconHex, MapStyleConfig.creamHex);
     expect(MapStyleConfig.verifiedIconHex, isNot(MapStyleConfig.barkHex));
     expect(MapStyleConfig.verifiedDiskFill, '#9C9A7B');

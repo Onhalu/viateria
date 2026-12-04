@@ -752,7 +752,7 @@ void main() {
         expect(find.byTooltip(strings.closeCta), findsOneWidget);
         expect(find.bySemanticsLabel(strings.closeCta), findsOneWidget);
         final icon = tester.widget<Icon>(find.byIcon(Icons.close));
-        expect(icon.color, const Color(0xFF35483C));
+        expect(icon.color, BrandColors.forest);
         expect(icon.size, greaterThanOrEqualTo(24));
         expect(
           tester.getSize(find.byKey(const Key('map-poi-close'))),

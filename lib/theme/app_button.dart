@@ -211,8 +211,8 @@ Color _background(
   switch (variant) {
     case AppButtonVariant.primary:
       final fill = disabled
-          ? BrandColors.forest.withValues(alpha: 0.4)
-          : BrandColors.forest;
+          ? BrandColors.accent.withValues(alpha: 0.4)
+          : BrandColors.accent;
       return fill;
     case AppButtonVariant.secondary:
       return disabled
@@ -286,7 +286,7 @@ Color? _overlay(
   }
 }
 
-/// Forest fill, cream label, or one of the quieter variants.
+/// Accent fill, cream label, or one of the quieter variants.
 ///
 /// The label is sans, weight 600, one line, and scales down inside the
 /// button. It is never set below 14 sp. Onest is not used.

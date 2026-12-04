@@ -711,7 +711,7 @@ void main() {
         );
         expect(
           medalButton.style?.backgroundColor?.resolve(const {}),
-          BrandColors.forest,
+          BrandColors.accent,
         );
         expect(
           medalButton.style?.foregroundColor?.resolve(const {}),
@@ -725,7 +725,7 @@ void main() {
         );
         expect(
           medalButton.style?.backgroundColor?.resolve({WidgetState.pressed}),
-          BrandColors.forest,
+          BrandColors.accent,
         );
         expect(
           diplomaButton.style?.shape?.resolve(const {}),
@@ -1315,7 +1315,7 @@ void main() {
         reason: 'the floating panel has to be on screen for its semantics',
       );
 
-      final muted = BrandColors.forest.withValues(alpha: 0.4);
+      final muted = BrandColors.accent.withValues(alpha: 0.4);
       final medal = tester.widget<FilledButton>(
         find.descendant(
           of: find.byKey(const Key('challenge-floating-pay-medal')),
@@ -1685,7 +1685,7 @@ void main() {
         expect(cta.onPressed, isNotNull);
         expect(
           cta.style?.backgroundColor?.resolve(const {}),
-          BrandColors.forest,
+          BrandColors.accent,
         );
         expect(
           cta.style?.foregroundColor?.resolve(const {}),
@@ -2050,7 +2050,7 @@ void main() {
       final border = decoration.border! as Border;
       expect(border.top.color, BrandColors.beige);
       expect(border.top.width, 1);
-      expect(BrandColors.forest, const Color(0xFF35483C));
+      expect(BrandColors.forest, const Color(0xFF1E3B2F));
       expect(BrandColors.bark, const Color(0xFF756653));
     },
   );
