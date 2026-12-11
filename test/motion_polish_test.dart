@@ -81,20 +81,18 @@ void main() {
     );
     expect(shell.color, BrandColors.shellFill);
 
-    final start = tester
-        .getTopLeft(find.byKey(const Key('sage-nav-indicator')))
-        .dx;
+    final navRect = tester.getRect(find.byKey(const Key('app-bottom-nav')));
+    final startRect = tester.getRect(
+      find.byKey(const Key('sage-nav-indicator')),
+    );
+    final start = startRect.left;
+    expect(startRect.center.dy, closeTo(navRect.center.dy, 0.5));
     final pill = tester.widget<Container>(
       find.byKey(const Key('sage-nav-indicator')),
     );
     expect((pill.decoration! as BoxDecoration).color, AppShell.selectedPill);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text(AppStrings('en').navLastChallenge),
-      ),
-    );
+    await tester.tap(bottomNavItem(AppStrings('en').navLastChallenge));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 140));
     final mid = tester
@@ -116,17 +114,15 @@ void main() {
       tester.widget<Icon>(find.byIcon(Icons.explore_outlined)).color,
       AppShell.unselectedForeground,
     );
+    final endRect = tester.getRect(find.byKey(const Key('nav-pill-motion')));
+    final settledNav = tester.getRect(find.byKey(const Key('app-bottom-nav')));
+    expect(endRect.center.dy, closeTo(settledNav.center.dy, 0.5));
     expect(
-      tester
-          .widget<Text>(
-            find.descendant(
-              of: find.byKey(const Key('app-bottom-nav')),
-              matching: find.text(AppStrings('en').navLastChallenge),
-            ),
-          )
-          .style
-          ?.color,
-      BrandColors.cream,
+      find.descendant(
+        of: find.byKey(const Key('app-bottom-nav')),
+        matching: find.byType(Text),
+      ),
+      findsNothing,
     );
   });
 
@@ -143,12 +139,7 @@ void main() {
     final start = tester
         .getTopLeft(find.byKey(const Key('sage-nav-indicator')))
         .dx;
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text(AppStrings('en').navMap),
-      ),
-    );
+    await tester.tap(bottomNavItem(AppStrings('en').navMap));
     await tester.pump();
     final jumped = tester
         .getTopLeft(find.byKey(const Key('sage-nav-indicator')))

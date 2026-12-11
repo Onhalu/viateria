@@ -507,13 +507,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text('Profil'),
-      ),
-      findsOneWidget,
-    );
+    expect(bottomNavItem('Profil'), findsOneWidget);
     expect(find.bySemanticsLabel('Žebříček'), findsWidgets);
     expect(
       find.descendant(

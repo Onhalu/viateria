@@ -22,11 +22,11 @@ class AppShell extends StatefulWidget {
   static const bottomInset = 12.0;
   static const topInset = 8.0;
   static const barRadius = 28.0;
-  static const indicatorSize = Size(40, 32);
-  static const indicatorRadius = 16.0;
+  static const indicatorSize = Size(48, 36);
+  static const indicatorRadius = 18.0;
   static const pressedOpacity = 0.85;
   static const unselectedOpacity = 0.75;
-  static const barHeight = 64.0;
+  static const barHeight = 56.0;
 
   static Color get unselectedForeground =>
       BrandColors.forest.withValues(alpha: unselectedOpacity);
@@ -214,13 +214,7 @@ class _NavRail extends StatelessWidget {
   }
 }
 
-/// Icon band, gap, and label band. The sliding pill shares [iconTop] so it
-/// stays behind the glyph while it travels.
-const _navIconBand = 32.0;
-const _navLabelGap = 4.0;
-const _navLabelBand = 18.0;
-const _navIconTop =
-    (AppShell.barHeight - _navIconBand - _navLabelGap - _navLabelBand) / 2;
+const _navIconSize = 24.0;
 
 class _NavPillBar extends StatelessWidget {
   const _NavPillBar({
@@ -243,6 +237,8 @@ class _NavPillBar extends StatelessWidget {
         final slot = count == 0 ? 0.0 : constraints.maxWidth / count;
         final left =
             selectedIndex * slot + (slot - AppShell.indicatorSize.width) / 2;
+        final indicatorTop =
+            (AppShell.barHeight - AppShell.indicatorSize.height) / 2;
         return Stack(
           children: [
             AnimatedPositioned(
@@ -250,24 +246,27 @@ class _NavPillBar extends StatelessWidget {
               duration: reduced ? Duration.zero : MotionTokens.tab,
               curve: MotionTokens.tabCurve,
               left: left,
-              top: _navIconTop,
+              top: indicatorTop,
               width: AppShell.indicatorSize.width,
               height: AppShell.indicatorSize.height,
               child: const _NavIndicator(),
             ),
-            Row(
-              children: [
-                for (var index = 0; index < count; index++)
-                  Expanded(
-                    child: _SageNavDestination(
-                      icon: destinations[index].icon,
-                      selectedIcon: destinations[index].selectedIcon,
-                      label: destinations[index].label,
-                      selected: selectedIndex == index,
-                      onTap: () => onSelected(index),
+            Positioned.fill(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < count; index++)
+                    Expanded(
+                      child: _SageNavDestination(
+                        icon: destinations[index].icon,
+                        selectedIcon: destinations[index].selectedIcon,
+                        label: destinations[index].label,
+                        selected: selectedIndex == index,
+                        onTap: () => onSelected(index),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         );
@@ -328,44 +327,25 @@ class _SageNavDestinationState extends State<_SageNavDestination> {
       selected: widget.selected,
       label: widget.label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        onTap: widget.onTap,
-        child: Opacity(
-          opacity: _pressed ? AppShell.pressedOpacity : 1,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(
-                height: _navIconBand,
+      child: Tooltip(
+        message: widget.label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          onTap: widget.onTap,
+          child: Opacity(
+            opacity: _pressed ? AppShell.pressedOpacity : 1,
+            child: SizedBox.expand(
+              child: Center(
                 child: Icon(
                   widget.selected ? widget.selectedIcon : widget.icon,
                   color: color,
-                  size: 22,
+                  size: _navIconSize,
                 ),
               ),
-              const SizedBox(height: _navLabelGap),
-              SizedBox(
-                height: _navLabelBand,
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: AppTheme.labelSize,
-                    height: 1,
-                    fontWeight: widget.selected
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

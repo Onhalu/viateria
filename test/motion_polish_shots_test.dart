@@ -65,7 +65,12 @@ Future<void> _capture(WidgetTester tester) async {
       Key(size.width >= 840 ? 'app-nav-rail' : 'app-bottom-nav'),
     );
     await tester.tap(
-      find.descendant(of: nav, matching: find.text(strings.navLastChallenge)),
+      find.descendant(
+        of: nav,
+        matching: size.width >= 840
+            ? find.text(strings.navLastChallenge)
+            : find.byTooltip(strings.navLastChallenge),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 140));

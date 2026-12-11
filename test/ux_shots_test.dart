@@ -17,6 +17,7 @@ import 'package:viateria/l10n/locale_controller.dart';
 import 'package:viateria/models/models.dart';
 import 'package:viateria/theme/app_theme.dart';
 import 'package:viateria/ui/screens/challenge_screen.dart';
+import 'package:viateria/ui/widgets/app_shell.dart';
 import 'package:viateria/ui/widgets/catalog_cards.dart';
 import 'package:viateria/ui/widgets/challenge_cta_panel.dart';
 import 'package:viateria/ui/widgets/shell_bottom_surface.dart';
@@ -309,7 +310,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(strings.navProfile));
+        await tapShellDestination(tester, strings.navProfile);
         await tester.pumpAndSettle();
         await shot('profile-$tag');
         final completedDate = find.byKey(
@@ -325,7 +326,7 @@ void main() {
           }
         }
 
-        await tester.tap(find.text(strings.navMap));
+        await tapShellDestination(tester, strings.navMap);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         await shot('map-$tag');
@@ -351,7 +352,7 @@ void main() {
         expect(find.text(strings.routeModeBike), findsOneWidget);
         await shot('map-route-$tag');
 
-        await tester.tap(find.text(strings.catalogTitle));
+        await tapShellDestination(tester, strings.catalogTitle);
         await tester.pumpAndSettle();
         final heroCard = find.byKey(const Key('catalog-hero-story-1'));
         await tester.ensureVisible(heroCard);
@@ -677,7 +678,10 @@ void main() {
                 onDiploma: () {},
                 onMedal: () {},
               ),
-              nav: const SizedBox(key: Key('app-bottom-nav'), height: 64),
+              nav: const SizedBox(
+                key: Key('app-bottom-nav'),
+                height: AppShell.barHeight,
+              ),
             ),
           ),
         ),
@@ -886,6 +890,18 @@ Future<void> _pumpThumbPair(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+Future<void> tapShellDestination(WidgetTester tester, String label) async {
+  final tooltip = find.descendant(
+    of: find.byKey(const Key('app-bottom-nav')),
+    matching: find.byTooltip(label),
+  );
+  if (tooltip.evaluate().isNotEmpty) {
+    await tester.tap(tooltip);
+    return;
+  }
+  await tester.tap(find.text(label));
 }
 
 Future<void> saveShot(WidgetTester tester, String name) async {
