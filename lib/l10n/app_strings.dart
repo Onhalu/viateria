@@ -221,6 +221,8 @@ class AppStrings {
     'buttonLoading',
     'payDigitalDiploma',
     'payMedalAndDiploma',
+    'payCtaFree',
+    'payCtaAmount',
     'payPriceFree',
     'payPriceLoading',
     'payPriceUnavailable',
@@ -320,6 +322,8 @@ class AppStrings {
     'vanderyPlusSlide3Body',
     'vanderyPlusSlide4Title',
     'vanderyPlusSlide4Body',
+    'savePlace',
+    'placeSaved',
   ];
 
   String t(String key) => _table[key] ?? _tables['en']![key] ?? key;
@@ -533,6 +537,15 @@ class AppStrings {
   String get buttonLoading => t('buttonLoading');
   String get payDigitalDiploma => t('payDigitalDiploma');
   String get payMedalAndDiploma => t('payMedalAndDiploma');
+
+  /// Free enroll (0 Kč). Verb plus outcome, shared by both reward CTAs.
+  String get payCtaFree => t('payCtaFree');
+
+  /// Paid CTA: localized product name plus price (`Digitální diplom 1 249 Kč`).
+  String payCtaAmount(String product, String price) =>
+      t('payCtaAmount')
+          .replaceAll('{product}', product)
+          .replaceAll('{price}', price);
   String get payPriceFree => t('payPriceFree');
   String get payPriceLoading => t('payPriceLoading');
   String get payPriceUnavailable => t('payPriceUnavailable');
@@ -634,6 +647,8 @@ class AppStrings {
   String get deadlinePassed => t('deadlinePassed');
   String get featuredPrevious => t('featuredPrevious');
   String get featuredNext => t('featuredNext');
+  String get savePlace => t('savePlace');
+  String get placeSaved => t('placeSaved');
 
   /// "Splň do {date}" / "Complete by {date}" / "Abschließen bis {date}".
   String rewardDeadlineLabel(String formattedDate) {
@@ -871,7 +886,7 @@ class AppStrings {
       'confirmPassword': 'Confirm',
       'savePassword': 'Save',
       'passwordMismatch': 'Passwords do not match.',
-      'passwordTooShort': 'Password must be at least 6 characters.',
+      'passwordTooShort': 'Password must be at least 10 characters.',
       'showPassword': 'Show password',
       'hidePassword': 'Hide password',
       'navLastChallenge': 'Last challenge',
@@ -982,6 +997,8 @@ class AppStrings {
       'buttonLoading': 'Loading',
       'payDigitalDiploma': 'Digital diploma',
       'payMedalAndDiploma': 'Medal + diploma',
+      'payCtaFree': 'Join the challenge',
+      'payCtaAmount': '{product} {price}',
       'payPriceFree': 'Free',
       'payPriceLoading': 'Loading price…',
       'payPriceUnavailable': 'Price unavailable',
@@ -1082,6 +1099,8 @@ class AppStrings {
       'vanderyPlusSlide3Body': 'Each verified place is one leaderboard point.',
       'vanderyPlusSlide4Title': 'Support the project directly',
       'vanderyPlusSlide4Body': 'Membership funds VANDERY — new challenges, the map, and rewards.',
+      'savePlace': 'Save place',
+      'placeSaved': 'Place saved',
     },
     'cs': {
       'appName': 'VANDERY',
@@ -1193,7 +1212,7 @@ class AppStrings {
       'confirmPassword': 'Potvrzení',
       'savePassword': 'Uložit',
       'passwordMismatch': 'Hesla se neshodují.',
-      'passwordTooShort': 'Heslo musí mít alespoň 6 znaků.',
+      'passwordTooShort': 'Heslo musí mít alespoň 10 znaků.',
       'showPassword': 'Zobrazit heslo',
       'hidePassword': 'Skrýt heslo',
       'navLastChallenge': 'Poslední výzva',
@@ -1303,6 +1322,8 @@ class AppStrings {
       'buttonLoading': 'Načítání',
       'payDigitalDiploma': 'Digitální diplom',
       'payMedalAndDiploma': 'Medaile + diplom',
+      'payCtaFree': 'Přihlásit se do výzvy',
+      'payCtaAmount': '{product} {price}',
       'payPriceFree': 'Zdarma',
       'payPriceLoading': 'Načítám cenu…',
       'payPriceUnavailable': 'Cena není k dispozici',
@@ -1403,6 +1424,8 @@ class AppStrings {
       'vanderyPlusSlide3Body': 'Každé ověřené místo = bod do žebříčku.',
       'vanderyPlusSlide4Title': 'Podpoříš projekt napřímo',
       'vanderyPlusSlide4Body': 'Členství jde do rozvoje VANDERY — nových výzev, mapy a odměn.',
+      'savePlace': 'Uložit místo',
+      'placeSaved': 'Místo je uložené',
     },
     'de': {
       'appName': 'VANDERY',
@@ -1518,7 +1541,7 @@ class AppStrings {
       'confirmPassword': 'Bestätigung',
       'savePassword': 'Speichern',
       'passwordMismatch': 'Die Passwörter stimmen nicht überein.',
-      'passwordTooShort': 'Das Passwort muss mindestens 6 Zeichen haben.',
+      'passwordTooShort': 'Das Passwort muss mindestens 10 Zeichen haben.',
       'showPassword': 'Passwort anzeigen',
       'hidePassword': 'Passwort verbergen',
       'navLastChallenge': 'Letzte Challenge',
@@ -1630,6 +1653,8 @@ class AppStrings {
       'buttonLoading': 'Wird geladen',
       'payDigitalDiploma': 'Digitales Diplom',
       'payMedalAndDiploma': 'Medaille + Diplom',
+      'payCtaFree': 'Zur Challenge anmelden',
+      'payCtaAmount': '{product} {price}',
       'payPriceFree': 'Kostenlos',
       'payPriceLoading': 'Preis wird geladen…',
       'payPriceUnavailable': 'Preis nicht verfügbar',
@@ -1730,6 +1755,8 @@ class AppStrings {
       'vanderyPlusSlide3Body': 'Jeder bestätigte Ort ist ein Punkt in der Rangliste.',
       'vanderyPlusSlide4Title': 'Das Projekt direkt unterstützen',
       'vanderyPlusSlide4Body': 'Die Mitgliedschaft fließt in VANDERY — neue Herausforderungen, Karte und Belohnungen.',
+      'savePlace': 'Ort speichern',
+      'placeSaved': 'Ort gespeichert',
     },
   };
 }

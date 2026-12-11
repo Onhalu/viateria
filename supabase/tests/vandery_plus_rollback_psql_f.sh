@@ -47,7 +47,9 @@ assert_kept() {
 }
 
 for rollback in "$root"/supabase/rollbacks/*.sql; do
-  if ! grep -q "raise exception 'viateria.allow_destructive_rollback" "$rollback"; then
+  if ! grep -E -q \
+    "raise exception 'viateria.allow_destructive_rollback|RAISE EXCEPTION 'rollback refused" \
+    "$rollback"; then
     echo "missing guard: $rollback" >&2
     exit 1
   fi
