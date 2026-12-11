@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'brand_colors.dart';
@@ -143,9 +142,7 @@ ButtonStyle appButtonStyle({
     minimumSize: WidgetStatePropertyAll(Size(64, metrics.height)),
     tapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
-    padding: WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: padH),
-    ),
+    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: padH)),
     elevation: const WidgetStatePropertyAll(0),
     shadowColor: const WidgetStatePropertyAll(Colors.transparent),
     surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -178,12 +175,8 @@ ButtonStyle appButtonStyle({
       return _foreground(variant, states, selected: selected, loading: loading);
     }),
     overlayColor: WidgetStateProperty.resolveWith(
-      (states) => _overlay(
-        variant,
-        states,
-        loading: loading,
-        selected: selected,
-      ),
+      (states) =>
+          _overlay(variant, states, loading: loading, selected: selected),
     ),
     side: WidgetStateProperty.resolveWith((states) {
       final disabled = !loading && states.contains(WidgetState.disabled);
@@ -349,18 +342,10 @@ class _AppButtonState extends State<AppButton> {
     _states.addListener(_onStates);
   }
 
-  /// The inner button writes this controller during its own build. Rebuilding
-  /// this state in that moment dirties the element that is already mounting.
+  /// Hover and press write this controller while the button is building or
+  /// while the tree is locked. Always rebuild on the next frame.
   void _onStates() {
-    final phase = WidgetsBinding.instance.schedulerPhase;
-    final inBuild =
-        phase == SchedulerPhase.persistentCallbacks ||
-        phase == SchedulerPhase.midFrameMicrotasks;
-    if (!inBuild) {
-      if (mounted) setState(() {});
-      return;
-    }
-    if (_deferring) return;
+    if (!mounted || _deferring) return;
     _deferring = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _deferring = false;
@@ -378,7 +363,8 @@ class _AppButtonState extends State<AppButton> {
   @override
   Widget build(BuildContext context) {
     final sizes =
-        Theme.of(context).extension<AppButtonSizes>() ?? AppButtonSizes.standard;
+        Theme.of(context).extension<AppButtonSizes>() ??
+        AppButtonSizes.standard;
     final metrics = sizes.resolve(widget.size);
     final labelSize = metrics.label < 14 ? 14.0 : metrics.label;
     final style = appButtonStyle(
@@ -405,6 +391,7 @@ class _AppButtonState extends State<AppButton> {
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
       style: TextStyle(
+        fontFamily: 'Roboto',
         fontSize: labelSize,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
@@ -433,16 +420,15 @@ class _AppButtonState extends State<AppButton> {
         key: const Key('app-button-spinner'),
         width: 18,
         height: 18,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: spinnerColor,
-        ),
+        child: CircularProgressIndicator(strokeWidth: 2, color: spinnerColor),
       ),
     );
     // The idle label stays in the stack while loading so the pill does not
     // shrink to the spinner. Reduced motion snaps; there is no crossfade.
     final Widget child = AnimatedSwitcher(
-      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
       layoutBuilder: (currentChild, previousChildren) {
@@ -463,10 +449,7 @@ class _AppButtonState extends State<AppButton> {
     void activate() {
       if (widget.haptic) {
         unawaited(
-          HapticFeedback.lightImpact().then<void>(
-            (_) {},
-            onError: (_, _) {},
-          ),
+          HapticFeedback.lightImpact().then<void>((_) {}, onError: (_, _) {}),
         );
       }
       widget.onPressed?.call();
@@ -513,10 +496,7 @@ class _AppButtonState extends State<AppButton> {
       current = _FocusRing(child: current);
     }
     if (pressed && enabled && widget.variant == AppButtonVariant.primary) {
-      current = Transform.translate(
-        offset: const Offset(0, 1),
-        child: current,
-      );
+      current = Transform.translate(offset: const Offset(0, 1), child: current);
     }
     return current;
   }

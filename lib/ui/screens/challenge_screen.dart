@@ -22,6 +22,7 @@ import '../../domain/story_feed.dart';
 import '../../domain/story_fog.dart';
 import '../../map/place.dart';
 import '../../map/place_query.dart';
+import '../../domain/redemption_code.dart';
 import '../../domain/unlock_rules.dart';
 import '../../l10n/app_strings.dart';
 import '../../l10n/locale_controller.dart';
@@ -37,6 +38,7 @@ import '../widgets/challenge_map.dart';
 import '../widgets/error_state.dart';
 import '../widgets/challenge_photos_section.dart';
 import '../widgets/challenge_reward_section.dart';
+import '../widgets/redeem_code_dialog.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/place_presentation.dart';
 import '../widgets/route_planner_panel.dart';
@@ -432,11 +434,56 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
     }
   }
 
+  bool _showsHaveCode(Challenge challenge, bool purchasePaid) {
+    return showsHaveCodeCta(
+      accessMode: challenge.accessMode,
+      pricingType: challenge.pricingType,
+      hasPaidUnlock: purchasePaid,
+    );
+  }
+
+  VoidCallback? _haveCodePressed(bool show) {
+    if (!show || _attempt.controlsLocked) return null;
+    return () => unawaited(_openRedeemCode());
+  }
+
+  Future<void> _openRedeemCode() async {
+    final strings = context.read<LocaleController>().strings;
+    final services = context.read<AppServices>();
+    final result = await showRedeemCodeSheet(
+      context: context,
+      strings: strings,
+      purchases: services.purchases,
+      challengeId: widget.challengeId,
+      onAlreadyUnlocked: () {
+        if (mounted) unawaited(_reload());
+      },
+    );
+    if (!mounted || result != RedeemCodeDialogResult.unlocked) return;
+    await _reload();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            strings.redeemCodeSuccess,
+            key: const Key('redeem-code-success'),
+            style: const TextStyle(color: BrandColors.cream),
+          ),
+          backgroundColor: BrandColors.forest,
+          duration: const Duration(milliseconds: 2500),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   Widget _floatingPanel(
     Challenge challenge,
     AppStrings strings,
-    String locale,
-  ) {
+    String locale, {
+    required bool haveCode,
+  }) {
     return ChallengeCtaPanel(
       heading: strings.joinChallenge,
       diplomaLabel: _ctaLabel(
@@ -456,10 +503,17 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
       medalLoading: _variantLoading(RewardVariant.medalAndDiploma),
       onDiploma: _payPressed(challenge, RewardVariant.diploma),
       onMedal: _payPressed(challenge, RewardVariant.medalAndDiploma),
+      haveCodeLabel: haveCode ? strings.haveCode : null,
+      onHaveCode: _haveCodePressed(haveCode),
     );
   }
 
-  Widget _stickyCard(Challenge challenge, AppStrings strings, String locale) {
+  Widget _stickyCard(
+    Challenge challenge,
+    AppStrings strings,
+    String locale, {
+    required bool haveCode,
+  }) {
     return ChallengeStickyCta(
       heading: strings.joinChallenge,
       diplomaLabel: _ctaLabel(
@@ -479,6 +533,8 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
       medalLoading: _variantLoading(RewardVariant.medalAndDiploma),
       onDiploma: _payPressed(challenge, RewardVariant.diploma),
       onMedal: _payPressed(challenge, RewardVariant.medalAndDiploma),
+      haveCodeLabel: haveCode ? strings.haveCode : null,
+      onHaveCode: _haveCodePressed(haveCode),
     );
   }
 
@@ -511,6 +567,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
     Challenge challenge,
     AppStrings strings,
     String locale, {
+    required bool haveCode,
     String? note,
   }) {
     return _ChallengePayCtas(
@@ -532,6 +589,8 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
       medalLoading: _variantLoading(RewardVariant.medalAndDiploma),
       onDiploma: _payPressed(challenge, RewardVariant.diploma),
       onMedal: _payPressed(challenge, RewardVariant.medalAndDiploma),
+      haveCodeLabel: haveCode ? strings.haveCode : null,
+      onHaveCode: _haveCodePressed(haveCode),
       note: note,
     );
   }
@@ -993,6 +1052,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                           challenge,
                           strings,
                           locale,
+                          haveCode: _showsHaveCode(challenge, purchasePaid),
                           note: data.purchase?.status == PurchaseStatus.pending
                               ? strings.purchasePending
                               : null,
@@ -1151,6 +1211,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                 !Breakpoints.usesNavigationRail(windowWidth) && !purchasePaid;
             final sticky =
                 Breakpoints.challengeTwoColumn(windowWidth) && !purchasePaid;
+            final haveCode = _showsHaveCode(challenge, purchasePaid);
             final diplomaLabel = _ctaLabel(
               strings,
               locale,
@@ -1165,7 +1226,12 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
             );
             final panel = purchasePaid
                 ? null
-                : _floatingPanel(challenge, strings, locale);
+                : _floatingPanel(
+                    challenge,
+                    strings,
+                    locale,
+                    haveCode: haveCode,
+                  );
             final routePath = _extension == null
                 ? null
                 : GoRouter.maybeOf(context)?.state.uri.path;
@@ -1177,6 +1243,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
               signature: purchasePaid
                   ? 'paid'
                   : '${strings.joinChallenge}|$diplomaLabel|$medalLabel|'
+                        '${haveCode ? strings.haveCode : ''}|'
                         '${_attempt.phase.name}|${_attempt.variant?.name}|'
                         '${challenge.fapiFormUrlDiploma}|'
                         '${challenge.fapiFormUrlMedal}|$slideUp',
@@ -1215,7 +1282,12 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                               child: child!,
                             );
                           },
-                          child: _stickyCard(challenge, strings, locale),
+                          child: _stickyCard(
+                            challenge,
+                            strings,
+                            locale,
+                            haveCode: haveCode,
+                          ),
                         ),
                       ),
                     ],
@@ -1759,8 +1831,15 @@ abstract final class ChallengePaymentBarMetrics {
   static const inlineNarrowGap = 8.0;
   static const spinner = 18.0;
 
-  static double bodyHeight(double width, {int headingLines = 1}) =>
-      ChallengeCtaPanel.bodyHeight(width, headingLines: headingLines);
+  static double bodyHeight(
+    double width, {
+    int headingLines = 1,
+    bool haveCode = false,
+  }) => ChallengeCtaPanel.bodyHeight(
+    width,
+    headingLines: headingLines,
+    haveCode: haveCode,
+  );
 }
 
 class _BottomClearance extends StatelessWidget {
@@ -1797,6 +1876,8 @@ class _ChallengePayCtas extends StatelessWidget {
     required this.onMedal,
     this.diplomaLoading = false,
     this.medalLoading = false,
+    this.haveCodeLabel,
+    this.onHaveCode,
     this.note,
   });
 
@@ -1808,6 +1889,8 @@ class _ChallengePayCtas extends StatelessWidget {
   final VoidCallback? onMedal;
   final bool diplomaLoading;
   final bool medalLoading;
+  final String? haveCodeLabel;
+  final VoidCallback? onHaveCode;
 
   /// Pending purchase line. Inline only, under the buttons.
   final String? note;
@@ -1839,6 +1922,15 @@ class _ChallengePayCtas extends StatelessWidget {
       loadingLabel: strings.buttonLoading,
       onPressed: onMedal,
     );
+    final rowGap = sizes.gapPair;
+    final stackGap = ChallengePaymentBarMetrics.inlineNarrowGap;
+    final link = haveCodeLabel == null
+        ? null
+        : HaveCodeLink(
+            key: _key('code'),
+            label: haveCodeLabel!,
+            onPressed: onHaveCode,
+          );
     return Align(
       key: Key('challenge-pay-phase-$phaseName'),
       alignment: Alignment.center,
@@ -1870,16 +1962,15 @@ class _ChallengePayCtas extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       medal,
-                      const SizedBox(
-                        height: ChallengePaymentBarMetrics.inlineNarrowGap,
-                      ),
+                      SizedBox(height: stackGap),
                       diploma,
                     ],
                   )
                 : Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(child: diploma),
-                      SizedBox(width: sizes.gapPair),
+                      SizedBox(width: rowGap),
                       Expanded(child: medal),
                     ],
                   );
@@ -1892,6 +1983,10 @@ class _ChallengePayCtas extends StatelessWidget {
                   height: ChallengePaymentBarMetrics.inlineHeadingGap,
                 ),
                 buttons,
+                if (link != null) ...[
+                  const SizedBox(height: ChallengeCtaPanel.haveCodeGap),
+                  link,
+                ],
                 if (note != null) ...[
                   const SizedBox(height: 8),
                   Text(

@@ -142,6 +142,8 @@ class ChallengeCtaPanel extends StatelessWidget {
     required this.onMedal,
     this.diplomaLoading = false,
     this.medalLoading = false,
+    this.haveCodeLabel,
+    this.onHaveCode,
     this.loadingLabel = 'Načítání',
     this.navFill = BrandColors.shellFill,
   });
@@ -153,6 +155,13 @@ class ChallengeCtaPanel extends StatelessWidget {
   final VoidCallback? onMedal;
   final bool diplomaLoading;
   final bool medalLoading;
+
+  /// Highlighted text link under both pay buttons. Null hides it.
+  final String? haveCodeLabel;
+
+  /// Null keeps the link visible but disabled (for example while paying).
+  final VoidCallback? onHaveCode;
+
   final String loadingLabel;
   final Color navFill;
 
@@ -165,6 +174,10 @@ class ChallengeCtaPanel extends StatelessWidget {
   static const headingLineHeight = 26.0;
   static const rowGap = 12.0;
   static const stackGap = 8.0;
+
+  /// Gap and hit size of the text link under the two pay buttons.
+  static const haveCodeGap = 4.0;
+  static const haveCodeLinkHeight = 48.0;
   static const stackBelow = 340.0;
   static const contentMaxWidth = 560.0;
   static const buttonHeight = 48.0;
@@ -183,16 +196,25 @@ class ChallengeCtaPanel extends StatelessWidget {
 
   static bool buttonsStack(double windowWidth) => windowWidth < stackBelow;
 
-  static double _buttonsHeight(double windowWidth) => buttonsStack(windowWidth)
-      ? buttonHeight + stackGap + buttonHeight
-      : buttonHeight;
+  /// Both pay buttons stay [buttonHeight]. [haveCode] adds the text link.
+  static double _buttonsHeight(double windowWidth, {bool haveCode = false}) {
+    final buttons = buttonsStack(windowWidth)
+        ? buttonHeight + stackGap + buttonHeight
+        : buttonHeight;
+    if (!haveCode) return buttons;
+    return buttons + haveCodeGap + haveCodeLinkHeight;
+  }
 
   /// Laid-out height of the panel body, including the hairline.
-  static double bodyHeight(double windowWidth, {int headingLines = 1}) =>
+  static double bodyHeight(
+    double windowWidth, {
+    int headingLines = 1,
+    bool haveCode = false,
+  }) =>
       padTop +
       headingLineHeight * headingLines +
       headingGap +
-      _buttonsHeight(windowWidth) +
+      _buttonsHeight(windowWidth, haveCode: haveCode) +
       padAboveHairline +
       hairlineThickness;
 
@@ -227,21 +249,31 @@ class ChallengeCtaPanel extends StatelessWidget {
       foreground: chrome.medalLabel,
       side: chrome.medalSide,
     );
+    final between = rowGap;
+    final stackedGap = stackGap;
+    final link = haveCodeLabel == null
+        ? null
+        : HaveCodeLink(
+            key: const Key('challenge-floating-have-code'),
+            label: haveCodeLabel!,
+            onPressed: onHaveCode,
+          );
     final buttons = stack
         ? Column(
             key: const Key('challenge-floating-pay-ctas'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               diploma,
-              const SizedBox(height: stackGap),
+              SizedBox(height: stackedGap),
               medal,
             ],
           )
         : Row(
             key: const Key('challenge-floating-pay-ctas'),
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(child: diploma),
-              const SizedBox(width: rowGap),
+              SizedBox(width: between),
               Expanded(child: medal),
             ],
           );
@@ -280,6 +312,10 @@ class ChallengeCtaPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: headingGap),
                   buttons,
+                  if (link != null) ...[
+                    const SizedBox(height: haveCodeGap),
+                    link,
+                  ],
                 ],
               ),
             ),
@@ -290,7 +326,10 @@ class ChallengeCtaPanel extends StatelessWidget {
           child: ColoredBox(
             key: const Key('challenge-cta-hairline'),
             color: chrome.hairline,
-            child: const SizedBox(height: hairlineThickness, width: double.infinity),
+            child: const SizedBox(
+              height: hairlineThickness,
+              width: double.infinity,
+            ),
           ),
         ),
       ],
@@ -309,6 +348,8 @@ class ChallengeStickyCta extends StatelessWidget {
     required this.onMedal,
     this.diplomaLoading = false,
     this.medalLoading = false,
+    this.haveCodeLabel,
+    this.onHaveCode,
     this.loadingLabel = 'Načítání',
   });
 
@@ -319,6 +360,8 @@ class ChallengeStickyCta extends StatelessWidget {
   final VoidCallback? onMedal;
   final bool diplomaLoading;
   final bool medalLoading;
+  final String? haveCodeLabel;
+  final VoidCallback? onHaveCode;
   final String loadingLabel;
 
   static const width = 340.0;
@@ -374,7 +417,60 @@ class ChallengeStickyCta extends StatelessWidget {
               loadingLabel: loadingLabel,
               onPressed: onDiploma,
             ),
+            if (haveCodeLabel != null) ...[
+              const SizedBox(height: ChallengeCtaPanel.haveCodeGap),
+              HaveCodeLink(
+                key: const Key('challenge-sticky-have-code'),
+                label: haveCodeLabel!,
+                onPressed: onHaveCode,
+              ),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Underlined Forest text link under the two pay buttons.
+class HaveCodeLink extends StatelessWidget {
+  const HaveCodeLink({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: BrandColors.forest,
+        disabledForegroundColor: BrandColors.forest.withValues(alpha: 0.4),
+        backgroundColor: Colors.transparent,
+        minimumSize: const Size(48, ChallengeCtaPanel.haveCodeLinkHeight),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        shape: const RoundedRectangleBorder(),
+        side: BorderSide.none,
+        textStyle: const TextStyle(
+          fontFamily: 'Roboto',
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          decoration: TextDecoration.underline,
+          decorationColor: BrandColors.forest,
+          letterSpacing: 0.1,
+        ),
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: BrandColors.forest.withValues(alpha: enabled ? 1 : 0.4),
+          decoration: TextDecoration.underline,
+          decorationColor: BrandColors.forest.withValues(
+            alpha: enabled ? 1 : 0.4,
+          ),
         ),
       ),
     );
@@ -400,7 +496,8 @@ class ChallengeCtaPanelMotion extends StatefulWidget {
   final ValueChanged<double>? onExtent;
 
   @override
-  State<ChallengeCtaPanelMotion> createState() => _ChallengeCtaPanelMotionState();
+  State<ChallengeCtaPanelMotion> createState() =>
+      _ChallengeCtaPanelMotionState();
 }
 
 class _ChallengeCtaPanelMotionState extends State<ChallengeCtaPanelMotion>

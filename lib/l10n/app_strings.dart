@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../domain/redemption_code.dart';
 import 'local_dates.dart';
 
 /// Custom i18n (cs / en / de) — no generated ARB catalog.
@@ -223,6 +224,19 @@ class AppStrings {
     'payMedalAndDiploma',
     'payCtaFree',
     'payCtaAmount',
+    'haveCode',
+    'redeemCodeTitle',
+    'redeemCodeHelper',
+    'redeemCodeHint',
+    'redeemCodeUnlock',
+    'redeemCodeCancel',
+    'redeemCodeSuccess',
+    'redeemCodeInvalid',
+    'redeemCodeExpired',
+    'redeemCodeEmailMismatch',
+    'redeemCodeAlreadyUnlocked',
+    'redeemCodeRateLimited',
+    'redeemCodeNetwork',
     'payPriceFree',
     'payPriceLoading',
     'payPriceUnavailable',
@@ -546,6 +560,33 @@ class AppStrings {
       t('payCtaAmount')
           .replaceAll('{product}', product)
           .replaceAll('{price}', price);
+
+  String get haveCode => t('haveCode');
+  String get redeemCodeTitle => t('redeemCodeTitle');
+  String get redeemCodeHelper => t('redeemCodeHelper');
+  String get redeemCodeHint => t('redeemCodeHint');
+  String get redeemCodeUnlock => t('redeemCodeUnlock');
+  String get redeemCodeCancel => t('redeemCodeCancel');
+  String get redeemCodeSuccess => t('redeemCodeSuccess');
+  String get redeemCodeInvalid => t('redeemCodeInvalid');
+  String get redeemCodeExpired => t('redeemCodeExpired');
+  String get redeemCodeEmailMismatch => t('redeemCodeEmailMismatch');
+  String get redeemCodeAlreadyUnlocked => t('redeemCodeAlreadyUnlocked');
+  String get redeemCodeRateLimited => t('redeemCodeRateLimited');
+  String get redeemCodeNetwork => t('redeemCodeNetwork');
+
+  /// Friendly copy. Invalid, already used, and the wrong challenge share one
+  /// sentence so the dialog does not reveal which case it was.
+  String redeemCodeError(RedeemCodeError error) => switch (error) {
+    RedeemCodeError.invalidCode ||
+    RedeemCodeError.alreadyRedeemed ||
+    RedeemCodeError.challengeMismatch => redeemCodeInvalid,
+    RedeemCodeError.expired => redeemCodeExpired,
+    RedeemCodeError.emailMismatch => redeemCodeEmailMismatch,
+    RedeemCodeError.alreadyUnlocked => redeemCodeAlreadyUnlocked,
+    RedeemCodeError.rateLimited => redeemCodeRateLimited,
+    RedeemCodeError.network => redeemCodeNetwork,
+  };
   String get payPriceFree => t('payPriceFree');
   String get payPriceLoading => t('payPriceLoading');
   String get payPriceUnavailable => t('payPriceUnavailable');
@@ -609,9 +650,10 @@ class AppStrings {
   String get vanderyPlusTerms => t('vanderyPlusTerms');
   String get vanderyPlusPrivacy => t('vanderyPlusPrivacy');
   String get vanderyPlusDraftNote => t('vanderyPlusDraftNote');
-  String vanderyPlusBenefit(int index, int total) => t('vanderyPlusBenefit')
-      .replaceAll('{k}', '$index')
-      .replaceAll('{n}', '$total');
+  String vanderyPlusBenefit(int index, int total) =>
+      t('vanderyPlusBenefit')
+          .replaceAll('{k}', '$index')
+          .replaceAll('{n}', '$total');
   String get vanderyPlusPrev => t('vanderyPlusPrev');
   String get vanderyPlusNext => t('vanderyPlusNext');
   String get vanderyPlusClose => t('vanderyPlusClose');
@@ -999,6 +1041,20 @@ class AppStrings {
       'payMedalAndDiploma': 'Medal + diploma',
       'payCtaFree': 'Join the challenge',
       'payCtaAmount': '{product} {price}',
+      'haveCode': 'I have a code to open the challenge',
+      'redeemCodeTitle': 'Enter your code',
+      'redeemCodeHelper': 'Code from your vyšlápni.cz purchase…',
+      'redeemCodeHint': 'e.g. AB12CD34',
+      'redeemCodeUnlock': 'Unlock',
+      'redeemCodeCancel': 'Cancel',
+      'redeemCodeSuccess': 'Challenge unlocked',
+      'redeemCodeInvalid': "That code doesn't work…",
+      'redeemCodeExpired': 'This code has expired.',
+      'redeemCodeEmailMismatch': 'This code belongs to a different email than the one you’re signed in with.',
+      'redeemCodeAlreadyUnlocked': 'This challenge is already unlocked.',
+      'redeemCodeRateLimited':
+          'Too many attempts. Try again in a little while.',
+      'redeemCodeNetwork': 'Could not connect. Try again.',
       'payPriceFree': 'Free',
       'payPriceLoading': 'Loading price…',
       'payPriceUnavailable': 'Price unavailable',
@@ -1067,9 +1123,9 @@ class AppStrings {
       'vanderyPlusBadge': 'VANDERY+',
       'vanderyPlusActiveLine': 'Membership active.',
       'vanderyPlusActiveUntil': 'Active until {date}',
-      'vanderyPlusCanceledUntil': "Active until {date} · cancelled, won't renew",
-      'vanderyPlusCancelNote':
-          'Cancel anytime. Membership stays active until the end of the paid period.',
+      'vanderyPlusCanceledUntil':
+          "Active until {date} · cancelled, won't renew",
+      'vanderyPlusCancelNote': 'Cancel anytime. Membership stays active until the end of the paid period.',
       'vanderyPlusTitle': 'VANDERY+',
       'vanderyPlusSubtitle': 'Membership for verifying places and rewards.',
       'vanderyPlusMonthly': 'Monthly membership',
@@ -1077,7 +1133,8 @@ class AppStrings {
       'vanderyPlusLegalGate': 'Payment runs through a secure checkout.',
       'vanderyPlusTerms': 'Terms and conditions',
       'vanderyPlusPrivacy': 'Privacy policy',
-      'vanderyPlusDraftNote': 'Draft terms. Production payments are not enabled.',
+      'vanderyPlusDraftNote':
+          'Draft terms. Production payments are not enabled.',
       'vanderyPlusBenefit': 'Benefit {k} of {n}',
       'vanderyPlusPrev': 'Previous benefit',
       'vanderyPlusNext': 'Next benefit',
@@ -1098,7 +1155,8 @@ class AppStrings {
       'vanderyPlusSlide3Title': 'A point on the leaderboard',
       'vanderyPlusSlide3Body': 'Each verified place is one leaderboard point.',
       'vanderyPlusSlide4Title': 'Support the project directly',
-      'vanderyPlusSlide4Body': 'Membership funds VANDERY — new challenges, the map, and rewards.',
+      'vanderyPlusSlide4Body':
+          'Membership funds VANDERY — new challenges, the map, and rewards.',
       'savePlace': 'Save place',
       'placeSaved': 'Place saved',
     },
@@ -1324,6 +1382,20 @@ class AppStrings {
       'payMedalAndDiploma': 'Medaile + diplom',
       'payCtaFree': 'Přihlásit se do výzvy',
       'payCtaAmount': '{product} {price}',
+      'haveCode': 'Mám kód pro otevření výzvy',
+      'redeemCodeTitle': 'Zadej kód',
+      'redeemCodeHelper': 'Kód z nákupu na vyšlápni.cz…',
+      'redeemCodeHint': 'např. AB12CD34',
+      'redeemCodeUnlock': 'Odemknout',
+      'redeemCodeCancel': 'Zrušit',
+      'redeemCodeSuccess': 'Výzva odemčená',
+      'redeemCodeInvalid': 'Kód neplatí…',
+      'redeemCodeExpired': 'Tenhle kód už vypršel.',
+      'redeemCodeEmailMismatch':
+          'Tento kód patří k jinému e-mailu, než se kterým jsi přihlášený.',
+      'redeemCodeAlreadyUnlocked': 'Tahle výzva je už odemčená.',
+      'redeemCodeRateLimited': 'Moc pokusů. Zkus to znovu za chvíli.',
+      'redeemCodeNetwork': 'Nepovedlo se spojit. Zkus to znovu.',
       'payPriceFree': 'Zdarma',
       'payPriceLoading': 'Načítám cenu…',
       'payPriceUnavailable': 'Cena není k dispozici',
@@ -1393,8 +1465,7 @@ class AppStrings {
       'vanderyPlusActiveLine': 'Členství aktivní.',
       'vanderyPlusActiveUntil': 'Aktivní do {date}',
       'vanderyPlusCanceledUntil': 'Aktivní do {date} · zrušeno, neobnoví se',
-      'vanderyPlusCancelNote':
-          'Zrušit můžeš kdykoli. Členství pak platí do konce zaplaceného období.',
+      'vanderyPlusCancelNote': 'Zrušit můžeš kdykoli. Členství pak platí do konce zaplaceného období.',
       'vanderyPlusTitle': 'VANDERY+',
       'vanderyPlusSubtitle': 'Členství pro ověřování míst a odměny.',
       'vanderyPlusMonthly': 'Měsíční členství',
@@ -1402,7 +1473,8 @@ class AppStrings {
       'vanderyPlusLegalGate': 'Platba proběhne přes zabezpečenou bránu.',
       'vanderyPlusTerms': 'Obchodní podmínky',
       'vanderyPlusPrivacy': 'Ochrana osobních údajů',
-      'vanderyPlusDraftNote': 'Pracovní znění podmínek. Produkční platby nejsou zapnuté.',
+      'vanderyPlusDraftNote':
+          'Pracovní znění podmínek. Produkční platby nejsou zapnuté.',
       'vanderyPlusBenefit': 'Výhoda {k} z {n}',
       'vanderyPlusPrev': 'Předchozí výhoda',
       'vanderyPlusNext': 'Další výhoda',
@@ -1423,7 +1495,8 @@ class AppStrings {
       'vanderyPlusSlide3Title': 'Bod do žebříčku',
       'vanderyPlusSlide3Body': 'Každé ověřené místo = bod do žebříčku.',
       'vanderyPlusSlide4Title': 'Podpoříš projekt napřímo',
-      'vanderyPlusSlide4Body': 'Členství jde do rozvoje VANDERY — nových výzev, mapy a odměn.',
+      'vanderyPlusSlide4Body':
+          'Členství jde do rozvoje VANDERY — nových výzev, mapy a odměn.',
       'savePlace': 'Uložit místo',
       'placeSaved': 'Místo je uložené',
     },
@@ -1655,6 +1728,20 @@ class AppStrings {
       'payMedalAndDiploma': 'Medaille + Diplom',
       'payCtaFree': 'Zur Challenge anmelden',
       'payCtaAmount': '{product} {price}',
+      'haveCode': 'Ich habe einen Code zum Freischalten',
+      'redeemCodeTitle': 'Code eingeben',
+      'redeemCodeHelper': 'Code aus deinem Kauf…',
+      'redeemCodeHint': 'z. B. AB12CD34',
+      'redeemCodeUnlock': 'Freischalten',
+      'redeemCodeCancel': 'Abbrechen',
+      'redeemCodeSuccess': 'Herausforderung freigeschaltet',
+      'redeemCodeInvalid': 'Dieser Code funktioniert nicht…',
+      'redeemCodeExpired': 'Dieser Code ist abgelaufen.',
+      'redeemCodeEmailMismatch': 'Dieser Code gehört zu einer anderen E-Mail als der, mit der du angemeldet bist.',
+      'redeemCodeAlreadyUnlocked':
+          'Diese Herausforderung ist bereits freigeschaltet.',
+      'redeemCodeRateLimited': 'Zu viele Versuche. Versuche es später erneut.',
+      'redeemCodeNetwork': 'Verbindung fehlgeschlagen. Versuche es erneut.',
       'payPriceFree': 'Kostenlos',
       'payPriceLoading': 'Preis wird geladen…',
       'payPriceUnavailable': 'Preis nicht verfügbar',
@@ -1724,16 +1811,17 @@ class AppStrings {
       'vanderyPlusActiveUntil': 'Aktiv bis {date}',
       'vanderyPlusCanceledUntil':
           'Aktiv bis {date} · gekündigt, keine Verlängerung',
-      'vanderyPlusCancelNote':
-          'Jederzeit kündbar. Die Mitgliedschaft bleibt bis zum Ende des bezahlten Zeitraums aktiv.',
+      'vanderyPlusCancelNote': 'Jederzeit kündbar. Die Mitgliedschaft bleibt bis zum Ende des bezahlten Zeitraums aktiv.',
       'vanderyPlusTitle': 'VANDERY+',
-      'vanderyPlusSubtitle': 'Mitgliedschaft zum Bestätigen von Orten und für Belohnungen.',
+      'vanderyPlusSubtitle':
+          'Mitgliedschaft zum Bestätigen von Orten und für Belohnungen.',
       'vanderyPlusMonthly': 'Monatliche Mitgliedschaft',
       'vanderyPlusPayCta': 'Mitgliedschaft bezahlen · {price}',
       'vanderyPlusLegalGate': 'Die Zahlung läuft über einen sicheren Checkout.',
       'vanderyPlusTerms': 'Geschäftsbedingungen',
       'vanderyPlusPrivacy': 'Datenschutz',
-      'vanderyPlusDraftNote': 'Entwurfsbedingungen. Produktionszahlungen sind nicht aktiv.',
+      'vanderyPlusDraftNote':
+          'Entwurfsbedingungen. Produktionszahlungen sind nicht aktiv.',
       'vanderyPlusBenefit': 'Vorteil {k} von {n}',
       'vanderyPlusPrev': 'Vorheriger Vorteil',
       'vanderyPlusNext': 'Nächster Vorteil',
@@ -1752,7 +1840,8 @@ class AppStrings {
       'vanderyPlusSlide2Title': 'Belohnungen für bestätigte Orte',
       'vanderyPlusSlide2Body': 'Fürs Bestätigen gibt’s Belohnungen. Manche siehst du sofort — andere erst unterwegs.',
       'vanderyPlusSlide3Title': 'Ein Punkt in der Rangliste',
-      'vanderyPlusSlide3Body': 'Jeder bestätigte Ort ist ein Punkt in der Rangliste.',
+      'vanderyPlusSlide3Body':
+          'Jeder bestätigte Ort ist ein Punkt in der Rangliste.',
       'vanderyPlusSlide4Title': 'Das Projekt direkt unterstützen',
       'vanderyPlusSlide4Body': 'Die Mitgliedschaft fließt in VANDERY — neue Herausforderungen, Karte und Belohnungen.',
       'savePlace': 'Ort speichern',
