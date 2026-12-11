@@ -177,6 +177,7 @@ class PlaceDetailSheet extends StatefulWidget {
     required this.onVerify,
     this.onAddToRoute,
     this.compact = false,
+    this.verifyAction,
     this.saved = false,
     this.onToggleSave,
   });
@@ -188,6 +189,9 @@ class PlaceDetailSheet extends StatefulWidget {
   final VoidCallback onVerify;
   final VoidCallback? onAddToRoute;
   final bool compact;
+
+  /// Map-only membership gate. Challenge stops leave this null (A2).
+  final Widget? verifyAction;
 
   /// Session save flag. Null [onToggleSave] leaves the heart uncontrolled.
   final bool saved;
@@ -332,13 +336,14 @@ class _PlaceDetailSheetState extends State<PlaceDetailSheet> {
                     Row(
                       children: [
                         Expanded(
-                          child: AppButton(
-                            key: const Key('map-poi-verify'),
-                            label: strings.verify,
-                            variant: AppButtonVariant.primary,
-                            size: AppButtonSize.m,
-                            onPressed: widget.onVerify,
-                          ),
+                          child: widget.verifyAction ??
+                              AppButton(
+                                key: const Key('map-poi-verify'),
+                                label: strings.verify,
+                                variant: AppButtonVariant.primary,
+                                size: AppButtonSize.m,
+                                onPressed: widget.onVerify,
+                              ),
                         ),
                         if (widget.onAddToRoute != null) ...[
                           const SizedBox(width: 12),
