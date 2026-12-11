@@ -9,23 +9,47 @@ import '../../theme/app_theme.dart';
 enum RedeemCodeDialogResult { unlocked, dismissed }
 
 /// Code entry for an open paid challenge. Success pops [unlocked].
-/// Errors stay in the dialog. The barrier and system back do not dismiss
+/// Errors stay in the sheet. The barrier and system back do not dismiss
 /// while the request is in flight.
-Future<RedeemCodeDialogResult> showRedeemCodeDialog({
+Future<RedeemCodeDialogResult> showRedeemCodeSheet({
   required BuildContext context,
   required AppStrings strings,
   required PurchaseRepository purchases,
   required String challengeId,
   VoidCallback? onAlreadyUnlocked,
 }) {
-  return showDialog<RedeemCodeDialogResult>(
+  return showModalBottomSheet<RedeemCodeDialogResult>(
     context: context,
+    isScrollControlled: true,
+    useRootNavigator: true,
+    useSafeArea: false,
+    isDismissible: true,
+    enableDrag: true,
+    showDragHandle: false,
+    backgroundColor: BrandColors.cream,
+    barrierColor: BrandColors.forest.withValues(alpha: 0.4),
+    elevation: 0,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+    ),
+    clipBehavior: Clip.antiAlias,
     builder: (context) {
-      return RedeemCodeDialog(
-        strings: strings,
-        purchases: purchases,
-        challengeId: challengeId,
-        onAlreadyUnlocked: onAlreadyUnlocked,
+      final media = MediaQuery.of(context);
+      // viewInsets lifts the form above the keyboard. SafeArea clears the
+      // home indicator; that padding is 0 while the keyboard is open.
+      return Padding(
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: RedeemCodeDialog(
+              strings: strings,
+              purchases: purchases,
+              challengeId: challengeId,
+              onAlreadyUnlocked: onAlreadyUnlocked,
+            ),
+          ),
+        ),
       );
     },
   ).then((value) => value ?? RedeemCodeDialogResult.dismissed);
@@ -103,149 +127,173 @@ class _RedeemCodeDialogState extends State<RedeemCodeDialog> {
     final error = _error;
     return PopScope(
       canPop: !_loading,
-      child: Dialog(
-        key: const Key('redeem-code-dialog'),
-        backgroundColor: BrandColors.cream,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(RedeemCodeDialog.radius),
+      child: Padding(
+        key: const Key('redeem-code-sheet'),
+        padding: const EdgeInsets.fromLTRB(
+          RedeemCodeDialog.padding,
+          8,
+          RedeemCodeDialog.padding,
+          RedeemCodeDialog.padding,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(RedeemCodeDialog.padding),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                strings.redeemCodeTitle,
-                key: const Key('redeem-code-title'),
-                style: BrandTypography.display(
-                  fontSize: 22,
-                  height: 1.2,
-                  color: BrandColors.forest,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                strings.redeemCodeHelper,
-                key: const Key('redeem-code-helper'),
-                style: const TextStyle(
-                  color: BrandColors.bark,
-                  fontSize: 15,
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                key: const Key('redeem-code-field'),
-                controller: _controller,
-                enabled: !_loading,
-                textCapitalization: TextCapitalization.characters,
-                autocorrect: false,
-                enableSuggestions: false,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
-                style: const TextStyle(color: BrandColors.forest),
-                cursorColor: BrandColors.forest,
-                decoration: InputDecoration(
-                  hintText: strings.redeemCodeHint,
-                  filled: true,
-                  fillColor: BrandColors.neutral,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    strings.redeemCodeTitle,
+                    key: const Key('redeem-code-title'),
+                    style: BrandTypography.display(
+                      fontSize: 22,
+                      height: 1.2,
+                      color: BrandColors.forest,
+                    ),
                   ),
-                  enabledBorder: _fieldBorder(BrandColors.sage, 1),
-                  disabledBorder: _fieldBorder(BrandColors.sage, 1),
-                  focusedBorder: _fieldBorder(BrandColors.forest, 1.5),
-                  border: _fieldBorder(BrandColors.sage, 1),
                 ),
-              ),
-              if (error != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  strings.redeemCodeError(error),
-                  key: const Key('redeem-code-error'),
-                  style: const TextStyle(
-                    color: BrandColors.bark,
-                    fontSize: 14,
-                    height: 1.35,
+                IconButton(
+                  key: const Key('redeem-code-close'),
+                  tooltip: strings.closeCta,
+                  onPressed: _loading
+                      ? null
+                      : () =>
+                            Navigator.of(context)
+                                .pop(RedeemCodeDialogResult.dismissed),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    fixedSize: const Size(48, 48),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    foregroundColor: BrandColors.forest,
+                  ),
+                  icon: Icon(
+                    Icons.close,
+                    color: BrandColors.forest,
+                    semanticLabel: strings.closeCta,
                   ),
                 ),
               ],
-              const SizedBox(height: 24),
-              SizedBox(
-                height: RedeemCodeDialog.buttonHeight,
-                width: double.infinity,
-                child: _loading
-                    ? const Center(
-                        child: SizedBox(
-                          key: Key('redeem-code-loading'),
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: BrandColors.forest,
-                          ),
-                        ),
-                      )
-                    : FilledButton(
-                        key: const Key('redeem-code-submit'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: BrandColors.forest,
-                          foregroundColor: BrandColors.cream,
-                          minimumSize: const Size.fromHeight(
-                            RedeemCodeDialog.buttonHeight,
-                          ),
-                          tapTargetSize: MaterialTapTargetSize.padded,
-                          shape: const StadiumBorder(),
-                          textStyle: const TextStyle(
-                            fontFamily: 'Roboto',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.1,
-                          ),
-                        ),
-                        onPressed: _submit,
-                        child: Text(strings.redeemCodeUnlock),
-                      ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              strings.redeemCodeHelper,
+              key: const Key('redeem-code-helper'),
+              style: const TextStyle(
+                color: BrandColors.bark,
+                fontSize: 15,
+                height: 1.35,
               ),
-              const SizedBox(height: 4),
-              TextButton(
-                key: const Key('redeem-code-cancel'),
-                onPressed: _loading
-                    ? null
-                    : () =>
-                          Navigator.of(context)
-                              .pop(RedeemCodeDialogResult.dismissed),
-                style: TextButton.styleFrom(
-                  foregroundColor: BrandColors.forest,
-                  backgroundColor: Colors.transparent,
-                  disabledForegroundColor: BrandColors.forest.withValues(
-                    alpha: 0.4,
-                  ),
-                  minimumSize: const Size(44, 44),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  shape: const RoundedRectangleBorder(),
-                  side: BorderSide.none,
-                  textStyle: const TextStyle(
-                    fontFamily: 'Roboto',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.1,
-                  ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('redeem-code-field'),
+              controller: _controller,
+              enabled: !_loading,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+              style: const TextStyle(color: BrandColors.forest),
+              cursorColor: BrandColors.forest,
+              decoration: InputDecoration(
+                hintText: strings.redeemCodeHint,
+                filled: true,
+                fillColor: BrandColors.neutral,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
                 ),
-                child: Text(
-                  strings.redeemCodeCancel,
-                  style: const TextStyle(color: BrandColors.forest),
+                enabledBorder: _fieldBorder(BrandColors.sage, 1),
+                disabledBorder: _fieldBorder(BrandColors.sage, 1),
+                focusedBorder: _fieldBorder(BrandColors.forest, 1.5),
+                border: _fieldBorder(BrandColors.sage, 1),
+              ),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                strings.redeemCodeError(error),
+                key: const Key('redeem-code-error'),
+                style: const TextStyle(
+                  color: BrandColors.bark,
+                  fontSize: 14,
+                  height: 1.35,
                 ),
               ),
             ],
-          ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: RedeemCodeDialog.buttonHeight,
+              width: double.infinity,
+              child: _loading
+                  ? const Center(
+                      child: SizedBox(
+                        key: Key('redeem-code-loading'),
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: BrandColors.forest,
+                        ),
+                      ),
+                    )
+                  : FilledButton(
+                      key: const Key('redeem-code-submit'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: BrandColors.forest,
+                        foregroundColor: BrandColors.cream,
+                        minimumSize: const Size.fromHeight(
+                          RedeemCodeDialog.buttonHeight,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        shape: const StadiumBorder(),
+                        textStyle: const TextStyle(
+                          fontFamily: 'Roboto',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                      onPressed: _submit,
+                      child: Text(strings.redeemCodeUnlock),
+                    ),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              key: const Key('redeem-code-cancel'),
+              onPressed: _loading
+                  ? null
+                  : () =>
+                        Navigator.of(context)
+                            .pop(RedeemCodeDialogResult.dismissed),
+              style: TextButton.styleFrom(
+                foregroundColor: BrandColors.forest,
+                backgroundColor: Colors.transparent,
+                disabledForegroundColor: BrandColors.forest.withValues(
+                  alpha: 0.4,
+                ),
+                minimumSize: const Size(44, 44),
+                tapTargetSize: MaterialTapTargetSize.padded,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                shape: const RoundedRectangleBorder(),
+                side: BorderSide.none,
+                textStyle: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.1,
+                ),
+              ),
+              child: Text(
+                strings.redeemCodeCancel,
+                style: const TextStyle(color: BrandColors.forest),
+              ),
+            ),
+          ],
         ),
       ),
     );

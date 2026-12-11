@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viateria/domain/challenge_reward.dart';
 import 'package:viateria/l10n/app_strings.dart';
 import 'package:viateria/theme/app_theme.dart';
 import 'package:viateria/ui/widgets/challenge_cta_panel.dart';
@@ -10,12 +11,11 @@ import 'package:viateria/ui/widgets/redeem_code_dialog.dart';
 
 import 'helpers/fakes.dart';
 
-/// Pixel frames for the „Mám kód“ CTA and redeem dialog.
+/// Pixel frames for the code link under both pay CTAs, and the redeem sheet.
 ///
 /// `CAPTURE_REDEEM=1 flutter test test/redemption_code_shots_test.dart`
 ///
-/// Writes six Czech frames: CTA and success at 390 and 1280, plus the
-/// idle and focused dialog at 390.
+/// Writes Czech frames at 390 and 1280: the challenge CTA, then the open sheet.
 void main() {
   if (Platform.environment['CAPTURE_REDEEM'] != '1') return;
 
@@ -55,38 +55,9 @@ Future<void> _captureCzech(WidgetTester tester, double width) async {
   await _pumpHost(tester, width: width, locale: 'cs', purchases: purchases);
   final tag = 'cs-${width.toInt()}';
   await _save(tester, 'redeem-pixel-cta-$tag.png');
-  if (width != 390) {
-    await _finishSuccess(tester, wide: wide, purchases: purchases, tag: tag);
-    return;
-  }
-
-  await _openDialog(tester, wide: wide);
-  await _save(tester, 'redeem-pixel-dialog-idle-$tag.png');
-  await tester.tap(find.byKey(const Key('redeem-code-field')));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 200));
-  await _save(tester, 'redeem-pixel-dialog-focus-$tag.png');
-  await _closeDialog(tester);
-  await _finishSuccess(tester, wide: wide, purchases: purchases, tag: tag);
-}
-
-Future<void> _finishSuccess(
-  WidgetTester tester, {
-  required bool wide,
-  required MemoryPurchases purchases,
-  required String tag,
-}) async {
-  await _openDialog(tester, wide: wide);
-  await tester.enterText(
-    find.byKey(const Key('redeem-code-field')),
-    'AB12CD34',
-  );
-  await tester.tap(find.byKey(const Key('redeem-code-submit')));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
-  expect(find.text(AppStrings('cs').redeemCodeSuccess), findsOneWidget);
-  await _save(tester, 'redeem-pixel-success-$tag.png');
-  await tester.pump(const Duration(milliseconds: 2600));
+  await _openSheet(tester, wide: wide);
+  await _save(tester, 'redeem-pixel-sheet-$tag.png');
+  await tester.tap(find.byKey(const Key('redeem-code-close')));
   await tester.pumpAndSettle();
 }
 
@@ -103,6 +74,7 @@ Future<void> _pumpHost(
   final theme = AppTheme.light();
   await tester.pumpWidget(
     MaterialApp(
+      debugShowCheckedModeBanner: false,
       theme: theme.copyWith(
         textTheme: theme.textTheme.apply(fontFamily: 'Roboto'),
       ),
@@ -116,18 +88,11 @@ Future<void> _pumpHost(
   await tester.pump();
 }
 
-Future<void> _openDialog(WidgetTester tester, {required bool wide}) async {
+Future<void> _openSheet(WidgetTester tester, {required bool wide}) async {
   final key = wide
-      ? const Key('challenge-sticky-pay-code')
-      : const Key('challenge-floating-pay-code');
+      ? const Key('challenge-sticky-have-code')
+      : const Key('challenge-floating-have-code');
   await tester.tap(find.byKey(key));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _closeDialog(WidgetTester tester) async {
-  final cancel = find.byKey(const Key('redeem-code-cancel'));
-  if (cancel.evaluate().isEmpty) return;
-  await tester.tap(cancel);
   await tester.pumpAndSettle();
 }
 
@@ -204,7 +169,7 @@ class _RedeemPixelHostState extends State<RedeemPixelHost> {
   var _unlocked = false;
 
   Future<void> _open() async {
-    final result = await showRedeemCodeDialog(
+    final result = await showRedeemCodeSheet(
       context: context,
       strings: widget.strings,
       purchases: widget.purchases,
@@ -235,23 +200,33 @@ class _RedeemPixelHostState extends State<RedeemPixelHost> {
   @override
   Widget build(BuildContext context) {
     final strings = widget.strings;
+    final diplomaPrice = formatChallengePrice(49900, 'czk', 'cs')!;
+    final medalPrice = formatChallengePrice(90000, 'czk', 'cs')!;
     final narrow = ChallengeCtaPanel(
       heading: strings.joinChallenge,
-      diplomaLabel: strings.payDigitalDiploma,
-      medalLabel: strings.haveCode,
-      haveCode: true,
+      diplomaLabel: strings.payCtaAmount(
+        strings.payDigitalDiploma,
+        diplomaPrice,
+      ),
+      medalLabel: strings.payCtaAmount(strings.payMedalAndDiploma, medalPrice),
+      haveCodeLabel: strings.haveCode,
       loadingLabel: strings.buttonLoading,
       onDiploma: () {},
-      onMedal: _open,
+      onMedal: () {},
+      onHaveCode: _open,
     );
     final wideCard = ChallengeStickyCta(
       heading: strings.joinChallenge,
-      diplomaLabel: strings.payDigitalDiploma,
-      medalLabel: strings.haveCode,
-      haveCode: true,
+      diplomaLabel: strings.payCtaAmount(
+        strings.payDigitalDiploma,
+        diplomaPrice,
+      ),
+      medalLabel: strings.payCtaAmount(strings.payMedalAndDiploma, medalPrice),
+      haveCodeLabel: strings.haveCode,
       loadingLabel: strings.buttonLoading,
       onDiploma: () {},
-      onMedal: _open,
+      onMedal: () {},
+      onHaveCode: _open,
     );
     return Scaffold(
       backgroundColor: BrandColors.cream,

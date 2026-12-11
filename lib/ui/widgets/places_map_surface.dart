@@ -25,6 +25,8 @@ import 'cooperative_map_gestures.dart';
 import 'map_chrome.dart';
 import 'places_map_host.dart';
 import 'places_map_panels.dart';
+import 'vandery_plus_map_lock.dart';
+import 'vandery_plus_paywall.dart';
 
 /// Shared MapLibre places surface used by the Mapa tab and challenge maps.
 class PlacesMapSurface extends StatefulWidget {
@@ -93,6 +95,7 @@ class _PlacesMapSurfaceState extends State<PlacesMapSurface> {
   MapLibreMapController? _map;
   var _mapFailed = false;
   var _controlPressed = false;
+  final _savedPlaceIds = <String>{};
   List<Place>? _waypointInput;
   List<Place>? _waypointCache;
   Set<String>? _waypointIds;
@@ -120,6 +123,12 @@ class _PlacesMapSurfaceState extends State<PlacesMapSurface> {
     if (!_sameChallengeGeometry(oldWidget.geometry, widget.geometry)) {
       _syncChallengeMembership();
     }
+  }
+
+  void _toggleSavedPlace(String id) {
+    setState(() {
+      if (!_savedPlaceIds.add(id)) _savedPlaceIds.remove(id);
+    });
   }
 
   void _onController() {
@@ -441,6 +450,8 @@ class _PlacesMapSurfaceState extends State<PlacesMapSurface> {
                               userLocation: _controller.userLocation,
                               compact: widget.compact,
                               emptyLabel: _listEmptyLabel(strings),
+                              savedIds: _savedPlaceIds,
+                              onToggleSave: _toggleSavedPlace,
                               onSelect: _selectFromList,
                             ),
                           ),
@@ -520,7 +531,26 @@ class _PlacesMapSurfaceState extends State<PlacesMapSurface> {
                         strings: strings,
                         userLocation: _controller.userLocation,
                         compact: widget.compact,
+                        saved: _savedPlaceIds.contains(selected.id),
+                        onToggleSave: () => _toggleSavedPlace(selected.id),
                         onClose: () => _controller.select(null),
+                        verifyAction: _waypointFor(selected) == null
+                            ? MapPlaceVerifyGate(
+                                key: ValueKey('map-gate-${selected.id}'),
+                                session: context
+                                    .read<AppServices>()
+                                    .vanderyPlus,
+                                placeId: selected.id,
+                                strings: strings,
+                                onVerify: () => unawaited(_onVerify(selected)),
+                                onLockedTap: () => unawaited(
+                                  showVanderyPlusPaywall(
+                                    context,
+                                    initialSlide: 0,
+                                  ),
+                                ),
+                              )
+                            : null,
                         onVerify: () {
                           unawaited(_onVerify(selected));
                         },

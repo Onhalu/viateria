@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.47.10";
 import { hashCode, isUuid, normalizeCode, redeemHttpStatus } from "./code.ts";
+import { corsHeaders, preflightResponse } from "../_shared/cors.ts";
 
 /**
  * Redeem a single-use vyšlápni.cz code for the signed-in user.
@@ -15,15 +16,15 @@ import { hashCode, isUuid, normalizeCode, redeemHttpStatus } from "./code.ts";
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: cors() });
+    return preflightResponse(req);
   }
   if (req.method !== "POST") {
-    return json({ ok: false, error: "invalid_code" }, 405);
+    return json(req, { ok: false, error: "invalid_code" }, 405);
   }
 
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.toLowerCase().startsWith("bearer ")) {
-    return json({ ok: false, error: "unauthorized" }, 401);
+    return json(req, { ok: false, error: "unauthorized" }, 401);
   }
 
   const supabase = createClient(
@@ -36,7 +37,7 @@ Deno.serve(async (req) => {
     error: userError,
   } = await supabase.auth.getUser();
   if (userError || !user) {
-    return json({ ok: false, error: "unauthorized" }, 401);
+    return json(req, { ok: false, error: "unauthorized" }, 401);
   }
 
   let body: Record<string, unknown> = {};
@@ -60,7 +61,7 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (!serviceKey) {
     console.error("redeem-challenge-code missing service role key");
-    return json({ ok: false, error: "invalid_code" }, 500);
+    return json(req, { ok: false, error: "invalid_code" }, 500);
   }
 
   const admin = createClient(
@@ -76,12 +77,12 @@ Deno.serve(async (req) => {
   });
   if (error) {
     console.error("redeem-challenge-code rpc failed", error.code);
-    return json({ ok: false, error: "invalid_code" }, 500);
+    return json(req, { ok: false, error: "invalid_code" }, 500);
   }
 
   const payload = asRecord(data);
   if (payload.ok === true) {
-    return json({
+    return json(req, {
       ok: true,
       challenge_id: typeof payload.challenge_id === "string"
         ? payload.challenge_id
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
   const errorCode = typeof payload.error === "string"
     ? payload.error
     : "invalid_code";
-  return json({ ok: false, error: errorCode }, redeemHttpStatus(errorCode));
+  return json(req, { ok: false, error: errorCode }, redeemHttpStatus(errorCode));
 });
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -103,17 +104,8 @@ function asRecord(value: unknown): Record<string, unknown> {
   return {};
 }
 
-function cors() {
-  return {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type",
-  };
-}
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors(), "Content-Type": "application/json" },
-  });
+function json(req: Request, body: unknown, status = 200) {
+  const headers = corsHeaders(req);
+  headers.set("Content-Type", "application/json");
+  return new Response(JSON.stringify(body), { status, headers });
 }

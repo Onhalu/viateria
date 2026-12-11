@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -73,9 +74,9 @@ void main() {
     });
 
     test('copy is locked in cs, en, and de', () {
-      expect(AppStrings('cs').haveCode, 'Mám kód');
-      expect(AppStrings('en').haveCode, 'I have a code');
-      expect(AppStrings('de').haveCode, 'Ich habe einen Code');
+      expect(AppStrings('cs').haveCode, 'Mám kód pro otevření výzvy');
+      expect(AppStrings('en').haveCode, 'I have a code to open the challenge');
+      expect(AppStrings('de').haveCode, 'Ich habe einen Code zum Freischalten');
       expect(AppStrings('cs').redeemCodeTitle, 'Zadej kód');
       expect(AppStrings('en').redeemCodeTitle, 'Enter your code');
       expect(AppStrings('de').redeemCodeTitle, 'Code eingeben');
@@ -129,7 +130,7 @@ void main() {
     });
   });
 
-  testWidgets('code button is a 52 dp forest pill and diploma stays', (
+  testWidgets('pay buttons stay and the code link sits under them', (
     tester,
   ) async {
     _view(tester, 400, 800);
@@ -137,93 +138,33 @@ void main() {
     final diploma = tester.getRect(
       find.byKey(const Key('challenge-floating-pay-diploma')),
     );
-    final code = tester.getRect(
-      find.byKey(const Key('challenge-floating-pay-code')),
+    final medal = tester.getRect(
+      find.byKey(const Key('challenge-floating-pay-medal')),
     );
-    expect(find.byKey(const Key('challenge-floating-pay-medal')), findsNothing);
+    final link = tester.getRect(
+      find.byKey(const Key('challenge-floating-have-code')),
+    );
     expect(find.text('Digital diploma'), findsOneWidget);
-    expect(code.left - diploma.right, ChallengeCtaPanel.codeRowGap);
-    expect(code.height, HaveCodeButton.height);
-    expect(diploma.height, HaveCodeButton.height);
-    expect(code.height, greaterThanOrEqualTo(44));
-    expect(
-      tester
-          .getSize(find.byKey(const Key('challenge-floating-pay-ctas')))
-          .height,
-      HaveCodeButton.height,
-    );
-    expect(
-      code.bottom,
-      lessThanOrEqualTo(
-        tester.getRect(find.byKey(const Key('challenge-cta-panel'))).bottom,
-      ),
-    );
-    final filled = tester.widget<FilledButton>(
-      find.descendant(
-        of: find.byKey(const Key('challenge-floating-pay-code')),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    expect(filled.style?.backgroundColor?.resolve({}), BrandColors.forest);
-    expect(filled.style?.foregroundColor?.resolve({}), BrandColors.cream);
-    expect(filled.style?.shape?.resolve({}), isA<StadiumBorder>());
-
-    _view(tester, 320, 800);
-    await tester.pumpWidget(_panel(width: 320));
-    final stackedDiploma = tester.getRect(
-      find.byKey(const Key('challenge-floating-pay-diploma')),
-    );
-    final stackedCode = tester.getRect(
-      find.byKey(const Key('challenge-floating-pay-code')),
-    );
-    expect(
-      stackedCode.top - stackedDiploma.bottom,
-      ChallengeCtaPanel.codeStackGap,
-    );
-    final stackedButtons = tester.getSize(
-      find.byKey(const Key('challenge-floating-pay-ctas')),
-    );
-    expect(stackedCode.height, HaveCodeButton.height);
-    expect(stackedDiploma.height, HaveCodeButton.height);
-    expect(
-      stackedButtons.height,
-      closeTo(
-        stackedDiploma.height +
-            ChallengeCtaPanel.codeStackGap +
-            HaveCodeButton.height,
-        0.5,
-      ),
-    );
-    expect(
-      stackedCode.bottom,
-      lessThanOrEqualTo(
-        tester.getRect(find.byKey(const Key('challenge-cta-panel'))).bottom,
-      ),
-    );
+    expect(find.text('Medal + diploma'), findsOneWidget);
+    expect(medal.left, greaterThan(diploma.right));
+    expect(link.top, greaterThanOrEqualTo(medal.bottom));
+    expect(link.height, greaterThanOrEqualTo(44));
+    final panel = tester.getRect(find.byKey(const Key('challenge-cta-panel')));
+    expect(link.bottom, lessThanOrEqualTo(panel.bottom));
   });
 
-  test('have-code bodyHeight reserves 52, not the 48 medal slot', () {
+  test('have-code link is included in the panel height', () {
     const row = 400.0;
     const stack = 320.0;
+    final extra =
+        ChallengeCtaPanel.haveCodeGap + ChallengeCtaPanel.haveCodeLinkHeight;
     expect(
       ChallengeCtaPanel.bodyHeight(row, haveCode: true),
-      ChallengeCtaPanel.padTop +
-          ChallengeCtaPanel.headingLineHeight +
-          ChallengeCtaPanel.headingGap +
-          HaveCodeButton.height +
-          ChallengeCtaPanel.padAboveHairline +
-          ChallengeCtaPanel.hairlineThickness,
+      ChallengeCtaPanel.bodyHeight(row) + extra,
     );
     expect(
       ChallengeCtaPanel.bodyHeight(stack, haveCode: true),
-      ChallengeCtaPanel.padTop +
-          ChallengeCtaPanel.headingLineHeight +
-          ChallengeCtaPanel.headingGap +
-          HaveCodeButton.height +
-          ChallengeCtaPanel.codeStackGap +
-          HaveCodeButton.height +
-          ChallengeCtaPanel.padAboveHairline +
-          ChallengeCtaPanel.hairlineThickness,
+      ChallengeCtaPanel.bodyHeight(stack) + extra,
     );
     expect(
       ChallengeCtaPanel.bodyHeight(row),
@@ -233,19 +174,6 @@ void main() {
           ChallengeCtaPanel.buttonHeight +
           ChallengeCtaPanel.padAboveHairline +
           ChallengeCtaPanel.hairlineThickness,
-    );
-    expect(
-      ChallengeCtaPanel.bodyHeight(row, haveCode: true),
-      ChallengeCtaPanel.bodyHeight(row) +
-          (HaveCodeButton.height - ChallengeCtaPanel.buttonHeight),
-    );
-    expect(
-      ChallengePaymentBarMetrics.bodyHeight(row, haveCode: true),
-      ChallengeCtaPanel.bodyHeight(row, haveCode: true),
-    );
-    expect(
-      ChallengeCtaPanel.bodyHeight(row),
-      isNot(ChallengeCtaPanel.bodyHeight(row, haveCode: true)),
     );
   });
 
@@ -257,18 +185,21 @@ void main() {
     await tester.pumpWidget(_screen(sampleOpenChallenge(), locale: 'en'));
     await tester.pumpAndSettle();
     expect(find.text(strings.haveCode), findsNothing);
-    expect(find.text(strings.payMedalAndDiploma), findsWidgets);
-    expect(find.text(strings.payDigitalDiploma), findsWidgets);
+    expect(find.byKey(const Key('challenge-pay-medal')), findsOneWidget);
+    expect(
+      find.byKey(const Key('challenge-floating-pay-medal')),
+      findsOneWidget,
+    );
 
     await tester.pumpWidget(
       _screen(sampleStoryChallenge(), id: 'story-1', locale: 'en'),
     );
     await tester.pumpAndSettle();
     expect(find.text(strings.haveCode), findsNothing);
-    expect(find.text(strings.payMedalAndDiploma), findsWidgets);
+    expect(find.byKey(const Key('challenge-pay-medal')), findsOneWidget);
   });
 
-  testWidgets('open paid replaces only the medal slot and redeems', (
+  testWidgets('open paid keeps both pay buttons and redeems from the link', (
     tester,
   ) async {
     final strings = AppStrings('en');
@@ -280,21 +211,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(strings.haveCode), findsNWidgets(2));
-    expect(find.text(strings.payMedalAndDiploma), findsNothing);
-    expect(find.text(strings.payDigitalDiploma), findsNWidgets(2));
-    expect(find.byKey(const Key('challenge-pay-medal')), findsNothing);
+    expect(find.textContaining(strings.payMedalAndDiploma), findsWidgets);
+    expect(find.textContaining(strings.payDigitalDiploma), findsWidgets);
+    expect(find.byKey(const Key('challenge-pay-medal')), findsOneWidget);
     expect(find.byKey(const Key('challenge-pay-code')), findsOneWidget);
 
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer();
+    await gesture.moveTo(
+      tester.getCenter(find.byKey(const Key('challenge-pay-code'))),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const Key('challenge-pay-code')));
     await tester.pumpAndSettle();
-    final dialog = tester.widget<Dialog>(find.byType(Dialog));
-    expect(dialog.backgroundColor, BrandColors.cream);
+    await _revealRedeemSheet(tester);
+    expect(find.byKey(const Key('redeem-code-close')), findsOneWidget);
+    final sheet = tester.getRect(find.byKey(const Key('redeem-code-sheet')));
+    final closeRect = tester.getRect(
+      find.byKey(const Key('redeem-code-close')),
+    );
+    expect(sheet.top, greaterThanOrEqualTo(0));
+    expect(sheet.bottom, lessThanOrEqualTo(2400));
+    expect(closeRect.right, closeTo(sheet.right - RedeemCodeDialog.padding, 1));
+    expect(closeRect.top, closeTo(sheet.top + 8, 1));
     expect(
-      dialog.shape,
-      RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(RedeemCodeDialog.radius),
+      closeRect.left,
+      greaterThan(
+        tester.getRect(find.byKey(const Key('redeem-code-title'))).left,
       ),
     );
+    final close = tester.getSize(find.byKey(const Key('redeem-code-close')));
+    expect(close.width, greaterThanOrEqualTo(48));
+    expect(close.height, greaterThanOrEqualTo(48));
     expect(find.text(strings.redeemCodeTitle), findsOneWidget);
     expect(find.text(strings.redeemCodeHelper), findsOneWidget);
     expect(find.text(strings.redeemCodeUnlock), findsOneWidget);
@@ -307,7 +255,7 @@ void main() {
     expect(cancel.style?.foregroundColor?.resolve({}), BrandColors.forest);
     expect(
       find.descendant(
-        of: find.byKey(const Key('redeem-code-dialog')),
+        of: find.byKey(const Key('redeem-code-sheet')),
         matching: find.byType(OutlinedButton),
       ),
       findsNothing,
@@ -324,20 +272,20 @@ void main() {
     expect(idle.borderSide.color, isNot(focus.borderSide.color));
 
     await tester.enterText(find.byKey(const Key('redeem-code-field')), 'abc');
-    await tester.tap(find.byKey(const Key('redeem-code-submit')));
+    await _tapSheet(tester, find.byKey(const Key('redeem-code-submit')));
     await tester.pumpAndSettle();
     expect(find.text(strings.redeemCodeInvalid), findsOneWidget);
     expect(purchases.redeemCalls, isEmpty);
-    expect(find.byKey(const Key('redeem-code-dialog')), findsOneWidget);
+    expect(find.byKey(const Key('redeem-code-sheet')), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('redeem-code-field')),
       'ab12-cd34',
     );
-    await tester.tap(find.byKey(const Key('redeem-code-submit')));
+    await _tapSheet(tester, find.byKey(const Key('redeem-code-submit')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('redeem-code-dialog')), findsNothing);
+    expect(find.byKey(const Key('redeem-code-sheet')), findsNothing);
     expect(find.text(strings.redeemCodeSuccess), findsOneWidget);
     expect(purchases.redeemCalls.single.normalized, 'AB12CD34');
     expect(purchases.purchases['open-1']!.isPaid, isTrue);
@@ -358,15 +306,16 @@ void main() {
 
     await tester.tap(find.byKey(const Key('challenge-pay-code')));
     await tester.pumpAndSettle();
+    await _revealRedeemSheet(tester);
     await tester.enterText(
       find.byKey(const Key('redeem-code-field')),
       'AB12CD34',
     );
-    await tester.tap(find.byKey(const Key('redeem-code-submit')));
+    await _tapSheet(tester, find.byKey(const Key('redeem-code-submit')));
     await tester.pumpAndSettle();
 
     expect(find.text(strings.redeemCodeEmailMismatch), findsOneWidget);
-    expect(find.byKey(const Key('redeem-code-dialog')), findsOneWidget);
+    expect(find.byKey(const Key('redeem-code-sheet')), findsOneWidget);
     expect(purchases.purchases.containsKey('open-1'), isFalse);
     expect(find.text(strings.redeemCodeSuccess), findsNothing);
   });
@@ -390,7 +339,7 @@ void main() {
             body: Builder(
               builder: (context) {
                 return TextButton(
-                  onPressed: () => showRedeemCodeDialog(
+                  onPressed: () => showRedeemCodeSheet(
                     context: context,
                     strings: strings,
                     purchases: purchases,
@@ -405,15 +354,17 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
+      await _revealRedeemSheet(tester);
       await tester.enterText(
         find.byKey(const Key('redeem-code-field')),
         'AB12-CD34',
       );
+      await tester.ensureVisible(find.byKey(const Key('redeem-code-submit')));
       await tester.tap(find.byKey(const Key('redeem-code-submit')));
       await tester.pumpAndSettle();
 
       expect(find.text(strings.redeemCodeAlreadyUnlocked), findsOneWidget);
-      expect(find.byKey(const Key('redeem-code-dialog')), findsOneWidget);
+      expect(find.byKey(const Key('redeem-code-sheet')), findsOneWidget);
       expect(find.text(strings.redeemCodeSuccess), findsNothing);
       expect(
         purchases.purchases['open-1']!.rewardVariant,
@@ -436,11 +387,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('challenge-pay-code')));
     await tester.pumpAndSettle();
+    await _revealRedeemSheet(tester);
     await tester.enterText(
       find.byKey(const Key('redeem-code-field')),
       'AB12CD34',
     );
-    await tester.tap(find.byKey(const Key('redeem-code-submit')));
+    await _tapSheet(tester, find.byKey(const Key('redeem-code-submit')));
     await tester.pump();
 
     expect(find.byKey(const Key('redeem-code-loading')), findsOneWidget);
@@ -455,12 +407,46 @@ void main() {
 
     await tester.tap(find.byKey(const Key('redeem-code-cancel')));
     await tester.pump();
-    expect(find.byKey(const Key('redeem-code-dialog')), findsOneWidget);
+    expect(find.byKey(const Key('redeem-code-sheet')), findsOneWidget);
 
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.text('Challenge unlocked'), findsOneWidget);
   });
+}
+
+/// The challenge host disables tickers, so the sheet's slide stays at 0
+/// and the form is laid out below the view. Snap the route open.
+Future<void> _revealRedeemSheet(WidgetTester tester) async {
+  expect(find.byKey(const Key('redeem-code-sheet')), findsOneWidget);
+  final route = ModalRoute.of(
+    tester.element(find.byKey(const Key('redeem-code-sheet'))),
+  );
+  // ignore: invalid_use_of_protected_member
+  final controller = route?.controller;
+  if (controller != null && controller.value < 1) {
+    controller.value = 1;
+  }
+  await tester.pump();
+}
+
+Future<void> _tapSheet(WidgetTester tester, Finder finder) async {
+  final scrollable = find.byType(Scrollable);
+  if (scrollable.evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(finder, 120, scrollable: scrollable.last);
+  }
+  await tester.tap(finder);
+  await tester.pump();
+  // Tickers are muted in this host, so a pop's reverse slide never finishes
+  // and the route stays mounted. Complete that dismissal by hand.
+  final sheet = find.byKey(const Key('redeem-code-sheet'));
+  if (sheet.evaluate().isEmpty) return;
+  // ignore: invalid_use_of_protected_member
+  final controller = ModalRoute.of(tester.element(sheet))?.controller;
+  if (controller != null && controller.status == AnimationStatus.reverse) {
+    controller.value = 0;
+    await tester.pump();
+  }
 }
 
 void _view(WidgetTester tester, double width, double height) {
@@ -480,10 +466,11 @@ Widget _panel({required double width}) {
           child: ChallengeCtaPanel(
             heading: 'Join',
             diplomaLabel: 'Digital diploma',
-            medalLabel: 'I have a code',
-            haveCode: true,
+            medalLabel: 'Medal + diploma',
+            haveCodeLabel: 'I have a code to open the challenge',
             onDiploma: () {},
             onMedal: () {},
+            onHaveCode: () {},
           ),
         ),
       ),

@@ -140,7 +140,10 @@ class ChallengeCtaPanel extends StatelessWidget {
     required this.medalLabel,
     required this.onDiploma,
     required this.onMedal,
-    this.haveCode = false,
+    this.diplomaLoading = false,
+    this.medalLoading = false,
+    this.haveCodeLabel,
+    this.onHaveCode,
     this.loadingLabel = 'Načítání',
     this.navFill = BrandColors.shellFill,
   });
@@ -150,10 +153,14 @@ class ChallengeCtaPanel extends StatelessWidget {
   final String medalLabel;
   final VoidCallback? onDiploma;
   final VoidCallback? onMedal;
+  final bool diplomaLoading;
+  final bool medalLoading;
 
-  /// Open + paid, not yet unlocked. [medalLabel] is the „Mám kód“ label and
-  /// [onMedal] opens the redeem dialog. The diploma button is unchanged.
-  final bool haveCode;
+  /// Highlighted text link under both pay buttons. Null hides it.
+  final String? haveCodeLabel;
+
+  /// Null keeps the link visible but disabled (for example while paying).
+  final VoidCallback? onHaveCode;
 
   final String loadingLabel;
   final Color navFill;
@@ -168,9 +175,9 @@ class ChallengeCtaPanel extends StatelessWidget {
   static const rowGap = 12.0;
   static const stackGap = 8.0;
 
-  /// „Mám kód“ beside the diploma button. Stacked windows use [codeStackGap].
-  static const codeRowGap = 32.0;
-  static const codeStackGap = 12.0;
+  /// Gap and hit size of the text link under the two pay buttons.
+  static const haveCodeGap = 4.0;
+  static const haveCodeLinkHeight = 48.0;
   static const stackBelow = 340.0;
   static const contentMaxWidth = 560.0;
   static const buttonHeight = 48.0;
@@ -189,19 +196,16 @@ class ChallengeCtaPanel extends StatelessWidget {
 
   static bool buttonsStack(double windowWidth) => windowWidth < stackBelow;
 
-  /// Medal path uses [buttonHeight] (48) for both slots.
-  /// The have-code path uses [HaveCodeButton.height] (52) for both slots, so
-  /// the panel does not mix 48 and 52 and jump by 4 dp.
+  /// Both pay buttons stay [buttonHeight]. [haveCode] adds the text link.
   static double _buttonsHeight(double windowWidth, {bool haveCode = false}) {
-    final slot = haveCode ? HaveCodeButton.height : buttonHeight;
-    if (!buttonsStack(windowWidth)) return slot;
-    final gap = haveCode ? codeStackGap : stackGap;
-    return slot + gap + slot;
+    final buttons = buttonsStack(windowWidth)
+        ? buttonHeight + stackGap + buttonHeight
+        : buttonHeight;
+    if (!haveCode) return buttons;
+    return buttons + haveCodeGap + haveCodeLinkHeight;
   }
 
   /// Laid-out height of the panel body, including the hairline.
-  ///
-  /// [haveCode] sizes the whole button band to 52. The medal path stays 48.
   static double bodyHeight(
     double windowWidth, {
     int headingLines = 1,
@@ -223,33 +227,37 @@ class ChallengeCtaPanel extends StatelessWidget {
       key: const Key('challenge-floating-pay-diploma'),
       label: diplomaLabel,
       variant: AppButtonVariant.secondary,
-      size: haveCode ? AppButtonSize.l : AppButtonSize.m,
+      size: AppButtonSize.m,
+      loading: diplomaLoading,
+      haptic: true,
       loadingLabel: loadingLabel,
       onPressed: onDiploma,
       background: chrome.diplomaFill,
       foreground: chrome.diplomaLabel,
       side: chrome.diplomaSide,
     );
-    final medal = haveCode
-        ? HaveCodeButton(
-            key: const Key('challenge-floating-pay-code'),
-            label: medalLabel,
-            loadingLabel: loadingLabel,
-            onPressed: onMedal,
-          )
-        : AppButton(
-            key: const Key('challenge-floating-pay-medal'),
-            label: medalLabel,
-            variant: AppButtonVariant.primary,
-            size: AppButtonSize.m,
-            loadingLabel: loadingLabel,
-            onPressed: onMedal,
-            background: chrome.medalFill,
-            foreground: chrome.medalLabel,
-            side: chrome.medalSide,
+    final medal = AppButton(
+      key: const Key('challenge-floating-pay-medal'),
+      label: medalLabel,
+      variant: AppButtonVariant.primary,
+      size: AppButtonSize.m,
+      loading: medalLoading,
+      haptic: true,
+      loadingLabel: loadingLabel,
+      onPressed: onMedal,
+      background: chrome.medalFill,
+      foreground: chrome.medalLabel,
+      side: chrome.medalSide,
+    );
+    final between = rowGap;
+    final stackedGap = stackGap;
+    final link = haveCodeLabel == null
+        ? null
+        : HaveCodeLink(
+            key: const Key('challenge-floating-have-code'),
+            label: haveCodeLabel!,
+            onPressed: onHaveCode,
           );
-    final between = haveCode ? codeRowGap : rowGap;
-    final stackedGap = haveCode ? codeStackGap : stackGap;
     final buttons = stack
         ? Column(
             key: const Key('challenge-floating-pay-ctas'),
@@ -304,6 +312,10 @@ class ChallengeCtaPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: headingGap),
                   buttons,
+                  if (link != null) ...[
+                    const SizedBox(height: haveCodeGap),
+                    link,
+                  ],
                 ],
               ),
             ),
@@ -334,7 +346,10 @@ class ChallengeStickyCta extends StatelessWidget {
     required this.medalLabel,
     required this.onDiploma,
     required this.onMedal,
-    this.haveCode = false,
+    this.diplomaLoading = false,
+    this.medalLoading = false,
+    this.haveCodeLabel,
+    this.onHaveCode,
     this.loadingLabel = 'Načítání',
   });
 
@@ -343,7 +358,10 @@ class ChallengeStickyCta extends StatelessWidget {
   final String medalLabel;
   final VoidCallback? onDiploma;
   final VoidCallback? onMedal;
-  final bool haveCode;
+  final bool diplomaLoading;
+  final bool medalLoading;
+  final String? haveCodeLabel;
+  final VoidCallback? onHaveCode;
   final String loadingLabel;
 
   static const width = 340.0;
@@ -378,32 +396,35 @@ class ChallengeStickyCta extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            haveCode
-                ? HaveCodeButton(
-                    key: const Key('challenge-sticky-pay-code'),
-                    label: medalLabel,
-                    loadingLabel: loadingLabel,
-                    onPressed: onMedal,
-                  )
-                : AppButton(
-                    key: const Key('challenge-sticky-pay-medal'),
-                    label: medalLabel,
-                    variant: AppButtonVariant.primary,
-                    size: AppButtonSize.l,
-                    loadingLabel: loadingLabel,
-                    onPressed: onMedal,
-                  ),
-            SizedBox(
-              height: haveCode ? ChallengeCtaPanel.codeStackGap : buttonGap,
+            AppButton(
+              key: const Key('challenge-sticky-pay-medal'),
+              label: medalLabel,
+              variant: AppButtonVariant.primary,
+              size: AppButtonSize.l,
+              loading: medalLoading,
+              haptic: true,
+              loadingLabel: loadingLabel,
+              onPressed: onMedal,
             ),
+            const SizedBox(height: buttonGap),
             AppButton(
               key: const Key('challenge-sticky-pay-diploma'),
               label: diplomaLabel,
               variant: AppButtonVariant.secondary,
               size: AppButtonSize.l,
+              loading: diplomaLoading,
+              haptic: true,
               loadingLabel: loadingLabel,
               onPressed: onDiploma,
             ),
+            if (haveCodeLabel != null) ...[
+              const SizedBox(height: ChallengeCtaPanel.haveCodeGap),
+              HaveCodeLink(
+                key: const Key('challenge-sticky-have-code'),
+                label: haveCodeLabel!,
+                onPressed: onHaveCode,
+              ),
+            ],
           ],
         ),
       ),
@@ -411,32 +432,47 @@ class ChallengeStickyCta extends StatelessWidget {
   }
 }
 
-/// Forest fill, cream label, 52 dp pill. Replaces the medal slot only.
-class HaveCodeButton extends StatelessWidget {
-  const HaveCodeButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.loadingLabel = 'Načítání',
-  });
+/// Underlined Forest text link under the two pay buttons.
+class HaveCodeLink extends StatelessWidget {
+  const HaveCodeLink({super.key, required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback? onPressed;
-  final String loadingLabel;
-
-  static const height = 52.0;
 
   @override
   Widget build(BuildContext context) {
-    return AppButton(
-      label: label,
-      variant: AppButtonVariant.primary,
-      size: AppButtonSize.l,
-      loadingLabel: loadingLabel,
+    final enabled = onPressed != null;
+    return TextButton(
       onPressed: onPressed,
-      background: BrandColors.forest,
-      foreground: BrandColors.cream,
-      side: BorderSide.none,
+      style: TextButton.styleFrom(
+        foregroundColor: BrandColors.forest,
+        disabledForegroundColor: BrandColors.forest.withValues(alpha: 0.4),
+        backgroundColor: Colors.transparent,
+        minimumSize: const Size(48, ChallengeCtaPanel.haveCodeLinkHeight),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        shape: const RoundedRectangleBorder(),
+        side: BorderSide.none,
+        textStyle: const TextStyle(
+          fontFamily: 'Roboto',
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          decoration: TextDecoration.underline,
+          decorationColor: BrandColors.forest,
+          letterSpacing: 0.1,
+        ),
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: BrandColors.forest.withValues(alpha: enabled ? 1 : 0.4),
+          decoration: TextDecoration.underline,
+          decorationColor: BrandColors.forest.withValues(
+            alpha: enabled ? 1 : 0.4,
+          ),
+        ),
+      ),
     );
   }
 }
