@@ -23,6 +23,7 @@ import {
   type PromoTargetType,
 } from "../_shared/fapi.ts";
 import { fetchOfferForFormUrl } from "../_shared/fapi_offer.ts";
+import { corsHeaders, preflightResponse } from "../_shared/cors.ts";
 
 /**
  * Authenticated start of a FAPI sales-form checkout.
@@ -42,12 +43,12 @@ import { fetchOfferForFormUrl } from "../_shared/fapi_offer.ts";
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: cors() });
+    return preflightResponse(req);
   }
 
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
-    return json({ error: "missing authorization" }, 401);
+    return json(req, { error: "missing authorization" }, 401);
   }
 
   const supabase = createClient(
@@ -61,19 +62,29 @@ Deno.serve(async (req) => {
     error: userError,
   } = await supabase.auth.getUser();
   if (userError || !user) {
-    return json({ error: "unauthorized" }, 401);
+    return json(req, { error: "unauthorized" }, 401);
   }
 
-  const body = await req.json();
+  let parsed: unknown;
+  try {
+    parsed = await req.json();
+  } catch {
+    return json(req, { error: "invalid json" }, 400);
+  }
+  const body = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown>
+    : null;
   const idempotencyKey = readIdempotencyKey(
     req.headers.get("Idempotency-Key"),
-    body && typeof body === "object" ? body as Record<string, unknown> : null,
+    body,
   );
-  const challengeId = body.challenge_id as string | undefined;
+  const challengeId = typeof body?.challenge_id === "string"
+    ? body.challenge_id
+    : undefined;
   if (!challengeId) {
-    return json({ error: "challenge_id required" }, 400);
+    return json(req, { error: "challenge_id required" }, 400);
   }
-  const rewardVariant = parseRewardVariant(body.reward_variant);
+  const rewardVariant = parseRewardVariant(body?.reward_variant);
 
   // Same gate as catalog RLS (`private.challenge_readable` via the public
   // wrapper). service_role below bypasses RLS, so this check has to happen
@@ -83,7 +94,7 @@ Deno.serve(async (req) => {
     { p_challenge_id: challengeId },
   );
   if (!callerCanReadChallenge(readable, readableError)) {
-    return json({ error: "challenge not available" }, 404);
+    return json(req, { error: "challenge not available" }, 404);
   }
 
   const admin = createClient(
@@ -101,7 +112,7 @@ Deno.serve(async (req) => {
     .single();
 
   if (error || !challenge) {
-    return json({ error: "challenge not available" }, 404);
+    return json(req, { error: "challenge not available" }, 404);
   }
 
   const isMedal = rewardVariant === "medal_and_diploma";
@@ -115,14 +126,14 @@ Deno.serve(async (req) => {
     isMedal ? challenge.fapi_form_url_medal : challenge.fapi_form_url_diploma,
   );
   if (!formUrl) {
-    return json({ error: "fapi form url missing" }, 400);
+    return json(req, { error: "fapi form url missing" }, 400);
   }
 
   const existing = await loadExistingPurchase(admin, user.id, challengeId);
   if (existing?.status === "paid") {
     // One purchase per challenge. medal_and_diploma already includes the
     // diploma, so a second buy is rejected rather than upgraded.
-    return json({ error: "already_purchased" }, 409);
+    return json(req, { error: "already_purchased" }, 409);
   }
 
   const prices = await activeChallengePrice(admin, challengeId);
@@ -175,7 +186,7 @@ Deno.serve(async (req) => {
     amountCents,
   });
   if (plan === "replay") {
-    return json({ url, order_id: idempotencyKey, deduped: true });
+    return json(req, { url, order_id: idempotencyKey, deduped: true });
   }
 
   const row: Record<string, unknown> = {
@@ -192,7 +203,9 @@ Deno.serve(async (req) => {
     row,
     { onConflict: "user_id,challenge_id" },
   )).error;
-  if (purchaseError && idempotencyKey && isMissingSchemaObject(purchaseError)) {
+  if (
+    purchaseError && idempotencyKey && isMissingSchemaObject(purchaseError)
+  ) {
     delete row.idempotency_key;
     purchaseError = (await admin.from("purchases").upsert(
       row,
@@ -204,10 +217,10 @@ Deno.serve(async (req) => {
       "start-fapi-checkout purchase upsert failed",
       purchaseError.message,
     );
-    return json({ error: "purchase upsert failed" }, 500);
+    return json(req, { error: "purchase upsert failed" }, 500);
   }
 
-  return json({ url, order_id: idempotencyKey });
+  return json(req, { url, order_id: idempotencyKey });
 });
 
 type ExistingPurchase = {
@@ -407,17 +420,8 @@ function isTargetType(value: unknown): value is PromoTargetType {
     value === "country";
 }
 
-function cors() {
-  return {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, idempotency-key",
-  };
-}
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors(), "Content-Type": "application/json" },
-  });
+function json(req: Request, body: unknown, status = 200) {
+  const headers = corsHeaders(req);
+  headers.set("Content-Type", "application/json");
+  return new Response(JSON.stringify(body), { status, headers });
 }
