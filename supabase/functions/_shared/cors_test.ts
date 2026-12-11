@@ -30,6 +30,16 @@ function assertNoWildcard(headers: Headers) {
   }
 }
 
+Deno.test("Access-Control-Allow-Headers includes idempotency-key", () => {
+  const headers = corsHeaders(request("POST", PROD_WEB), prodConfig);
+  const allow = headers.get("Access-Control-Allow-Headers") ?? "";
+  const names = allow.split(",").map((part) => part.trim().toLowerCase());
+  if (!names.includes("idempotency-key")) {
+    throw new Error(`missing idempotency-key in ${allow}`);
+  }
+  assertNoWildcard(headers);
+});
+
 Deno.test("allowed origin is echoed and Vary is Origin", () => {
   const headers = corsHeaders(request("POST", PROD_WEB), prodConfig);
   if (headers.get("Access-Control-Allow-Origin") !== PROD_WEB) {

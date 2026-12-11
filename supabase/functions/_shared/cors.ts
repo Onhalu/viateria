@@ -15,7 +15,7 @@
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
 export const CORS_ALLOW_HEADERS =
-  "authorization, x-client-info, apikey, content-type";
+  "authorization, x-client-info, apikey, content-type, idempotency-key";
 
 export const CORS_ALLOW_METHODS = "POST, OPTIONS";
 

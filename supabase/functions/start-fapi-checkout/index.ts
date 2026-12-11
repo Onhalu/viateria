@@ -7,6 +7,8 @@ import {
   appendFapiPrefill,
   callerCanReadChallenge,
   checkoutAmountCents,
+  checkoutDedupePlan,
+  readIdempotencyKey,
   fapiPrefillParams,
   httpUrlOrNull,
   isMissingSchemaObject,
@@ -29,6 +31,10 @@ import { corsHeaders, preflightResponse } from "../_shared/cors.ts";
  * Upserts `purchases` as pending with the chosen reward_variant, then returns
  * the challenge's FAPI form URL with prefilled metadata so `fapi-webhook`
  * can match the paid invoice back to this user + challenge.
+ *
+ * `Idempotency-Key` (or body `idempotency_key` / `order_id`, uuid v4) is
+ * stored on the pending row. A retry of the same variant and amount returns
+ * the same URL and does not write the row again. 0 Kč enroll uses this path.
  *
  * Required form custom fields (create in FAPI → Prodej → Vlastní pole):
  *   user_id, challenge_id, reward_variant
@@ -59,17 +65,26 @@ Deno.serve(async (req) => {
     return json(req, { error: "unauthorized" }, 401);
   }
 
-  let body: { challenge_id?: string; reward_variant?: unknown };
+  let parsed: unknown;
   try {
-    body = await req.json();
+    parsed = await req.json();
   } catch {
     return json(req, { error: "invalid json" }, 400);
   }
-  const challengeId = body.challenge_id;
+  const body = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown>
+    : null;
+  const idempotencyKey = readIdempotencyKey(
+    req.headers.get("Idempotency-Key"),
+    body,
+  );
+  const challengeId = typeof body?.challenge_id === "string"
+    ? body.challenge_id
+    : undefined;
   if (!challengeId) {
     return json(req, { error: "challenge_id required" }, 400);
   }
-  const rewardVariant = parseRewardVariant(body.reward_variant);
+  const rewardVariant = parseRewardVariant(body?.reward_variant);
 
   // Same gate as catalog RLS (`private.challenge_readable` via the public
   // wrapper). service_role below bypasses RLS, so this check has to happen
@@ -114,12 +129,7 @@ Deno.serve(async (req) => {
     return json(req, { error: "fapi form url missing" }, 400);
   }
 
-  const { data: existing } = await admin
-    .from("purchases")
-    .select("status")
-    .eq("user_id", user.id)
-    .eq("challenge_id", challengeId)
-    .maybeSingle();
+  const existing = await loadExistingPurchase(admin, user.id, challengeId);
   if (existing?.status === "paid") {
     // One purchase per challenge. medal_and_diploma already includes the
     // diploma, so a second buy is rejected rather than upgraded.
@@ -157,25 +167,6 @@ Deno.serve(async (req) => {
     console.error("fapi offer price lookup failed", offerError);
   }
 
-  const { error: purchaseError } = await admin.from("purchases").upsert(
-    {
-      user_id: user.id,
-      challenge_id: challengeId,
-      status: "pending",
-      amount_cents: amountCents,
-      currency,
-      reward_variant: rewardVariant,
-    },
-    { onConflict: "user_id,challenge_id" },
-  );
-  if (purchaseError) {
-    console.error(
-      "start-fapi-checkout purchase upsert failed",
-      purchaseError.message,
-    );
-    return json(req, { error: "purchase upsert failed" }, 500);
-  }
-
   const url = appendFapiPrefill(
     formUrl,
     fapiPrefillParams({
@@ -189,8 +180,83 @@ Deno.serve(async (req) => {
     }),
   );
 
-  return json(req, { url });
+  const plan = checkoutDedupePlan(existing, {
+    idempotencyKey,
+    rewardVariant,
+    amountCents,
+  });
+  if (plan === "replay") {
+    return json(req, { url, order_id: idempotencyKey, deduped: true });
+  }
+
+  const row: Record<string, unknown> = {
+    user_id: user.id,
+    challenge_id: challengeId,
+    status: "pending",
+    amount_cents: amountCents,
+    currency,
+    reward_variant: rewardVariant,
+  };
+  if (idempotencyKey) row.idempotency_key = idempotencyKey;
+
+  let purchaseError = (await admin.from("purchases").upsert(
+    row,
+    { onConflict: "user_id,challenge_id" },
+  )).error;
+  if (
+    purchaseError && idempotencyKey && isMissingSchemaObject(purchaseError)
+  ) {
+    delete row.idempotency_key;
+    purchaseError = (await admin.from("purchases").upsert(
+      row,
+      { onConflict: "user_id,challenge_id" },
+    )).error;
+  }
+  if (purchaseError) {
+    console.error(
+      "start-fapi-checkout purchase upsert failed",
+      purchaseError.message,
+    );
+    return json(req, { error: "purchase upsert failed" }, 500);
+  }
+
+  return json(req, { url, order_id: idempotencyKey });
 });
+
+type ExistingPurchase = {
+  status?: string | null;
+  idempotency_key?: string | null;
+  reward_variant?: string | null;
+  amount_cents?: number | null;
+};
+
+async function loadExistingPurchase(
+  admin: SupabaseClient,
+  userId: string,
+  challengeId: string,
+): Promise<ExistingPurchase | null> {
+  const full = await admin
+    .from("purchases")
+    .select("status, idempotency_key, reward_variant, amount_cents")
+    .eq("user_id", userId)
+    .eq("challenge_id", challengeId)
+    .maybeSingle();
+  if (!full.error) return (full.data as ExistingPurchase | null) ?? null;
+  if (!isMissingSchemaObject(full.error)) {
+    console.error("purchase lookup failed", full.error.message);
+  }
+  const basic = await admin
+    .from("purchases")
+    .select("status")
+    .eq("user_id", userId)
+    .eq("challenge_id", challengeId)
+    .maybeSingle();
+  if (basic.error) {
+    console.error("purchase lookup failed", basic.error.message);
+    return null;
+  }
+  return (basic.data as ExistingPurchase | null) ?? null;
+}
 
 async function profileLocale(
   admin: SupabaseClient,
