@@ -131,14 +131,14 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text('Výzvy'),
+        matching: find.byTooltip('Výzvy'),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text('Poslední výzva'),
+        matching: find.byTooltip('Poslední výzva'),
       ),
     );
     await tester.pumpAndSettle();
@@ -146,7 +146,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text('Výzvy'),
+        matching: find.byTooltip('Výzvy'),
       ),
     );
     await tester.pumpAndSettle();
@@ -164,7 +164,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text('Profil'),
+        matching: find.byTooltip('Profil'),
       ),
     );
     await tester.pumpAndSettle();

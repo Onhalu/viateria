@@ -111,6 +111,14 @@ Widget wrapScreen(
   );
 }
 
+/// Icon-only bottom nav keeps the section name on the tooltip.
+Finder bottomNavItem(String label) {
+  return find.descendant(
+    of: find.byKey(const Key('app-bottom-nav')),
+    matching: find.byTooltip(label),
+  );
+}
+
 Widget wrapApp(
   AppServices services, {
   LocaleController? locale,
@@ -157,16 +165,11 @@ void main() {
     expect(find.byKey(const Key('app-bottom-nav-shell')), findsOneWidget);
 
     final strings = AppStrings('en');
-    expect(find.text(strings.catalogTitle), findsOneWidget);
-    expect(find.text(strings.navLastChallenge), findsOneWidget);
-    expect(find.text(strings.navMap), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text(strings.navProfile),
-      ),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: nav, matching: find.byType(Text)), findsNothing);
+    expect(bottomNavItem(strings.catalogTitle), findsOneWidget);
+    expect(bottomNavItem(strings.navLastChallenge), findsOneWidget);
+    expect(bottomNavItem(strings.navMap), findsOneWidget);
+    expect(bottomNavItem(strings.navProfile), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('app-bottom-nav')),
@@ -285,7 +288,7 @@ void main() {
     await tester.pumpWidget(wrapApp(buildServices()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(strings.navLastChallenge));
+    await tester.tap(bottomNavItem(strings.navLastChallenge));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('last-challenge-empty')), findsOneWidget);
@@ -325,7 +328,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(strings.navLastChallenge));
+    await tester.tap(bottomNavItem(strings.navLastChallenge));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -341,7 +344,7 @@ void main() {
     await tester.pumpWidget(wrapApp(buildServices()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(strings.navMap));
+    await tester.tap(bottomNavItem(strings.navMap));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -372,21 +375,11 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(find.byKey(const Key('app-bottom-nav')), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text(strings.catalogTitle),
-      ),
-    );
+    await tester.tap(bottomNavItem(strings.catalogTitle));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog-welcome-header')), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text(strings.navProfile),
-      ),
-    );
+    await tester.tap(bottomNavItem(strings.navProfile));
     await tester.pumpAndSettle();
 
     expect(
@@ -487,7 +480,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(strings.navMap));
+    await tester.tap(bottomNavItem(strings.navMap));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('map-load-error')), findsNothing);
@@ -529,21 +522,16 @@ void main() {
         tester.widget<Icon>(find.byIcon(Icons.explore)).color,
         BrandColors.cream,
       );
+      expect(tester.widget<Icon>(find.byIcon(Icons.explore)).size, 24);
       expect(
         tester.widget<Icon>(find.byIcon(Icons.flag_outlined)).color,
         AppShell.unselectedForeground,
       );
-
-      final selectedLabel = tester.widget<Text>(
-        find.text(AppStrings('en').catalogTitle),
+      expect(
+        tester.getSize(find.byKey(const Key('app-bottom-nav'))).height,
+        AppShell.barHeight,
       );
-      expect(selectedLabel.style?.color, BrandColors.cream);
-      expect(selectedLabel.style?.fontWeight, FontWeight.w600);
-
-      final unselectedLabel = tester.widget<Text>(
-        find.text(AppStrings('en').navLastChallenge),
-      );
-      expect(unselectedLabel.style?.color, AppShell.unselectedForeground);
+      expect(AppShell.barHeight, 56);
     },
   );
 
@@ -572,14 +560,14 @@ void main() {
     expect(find.byKey(const Key('app-bottom-nav')), findsOneWidget);
     expect(find.byType(AppShell), findsOneWidget);
 
-    await tester.tap(find.text(strings.navMap));
+    await tester.tap(bottomNavItem(strings.navMap));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byKey(const Key('map-search-field')), findsOneWidget);
     expect(find.byKey(const Key('app-bottom-nav')), findsOneWidget);
 
-    await tester.tap(find.text(strings.catalogTitle));
+    await tester.tap(bottomNavItem(strings.catalogTitle));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -948,14 +936,134 @@ void main() {
     expect(find.byKey(const Key('leaderboard-sheet')), findsOneWidget);
     expect(find.byKey(const Key('app-bottom-nav')), findsOneWidget);
     expect(find.byType(Badge), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('app-bottom-nav')),
-        matching: find.text(strings.navProfile),
-      ),
-      findsOneWidget,
-    );
+    expect(bottomNavItem(strings.navProfile), findsOneWidget);
   });
+
+  testWidgets(
+    'bottom nav is icon-only with a centered pill and 48 dp targets',
+    (tester) async {
+      final locale = LocaleController(initial: 'en');
+      await tester.pumpWidget(wrapApp(buildServices(), locale: locale));
+      await tester.pumpAndSettle();
+
+      Future<void> expectLocalized(String code) async {
+        final strings = AppStrings(code);
+        final nav = find.byKey(const Key('app-bottom-nav'));
+        expect(
+          find.descendant(of: nav, matching: find.byType(Text)),
+          findsNothing,
+        );
+        void expectDestinationIcon(IconData selected, IconData unselected) {
+          expect(
+            find.descendant(
+              of: nav,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Icon &&
+                    (widget.icon == selected || widget.icon == unselected),
+              ),
+            ),
+            findsOneWidget,
+          );
+        }
+
+        expectDestinationIcon(Icons.explore, Icons.explore_outlined);
+        expectDestinationIcon(Icons.flag, Icons.flag_outlined);
+        expectDestinationIcon(Icons.map, Icons.map_outlined);
+        expect(
+          find.descendant(of: nav, matching: find.byIcon(Icons.person_outline)),
+          findsOneWidget,
+        );
+        final labels = [
+          strings.catalogTitle,
+          strings.navLastChallenge,
+          strings.navMap,
+          strings.navProfile,
+        ];
+        expect(
+          tester
+              .widgetList<Tooltip>(
+                find.descendant(of: nav, matching: find.byType(Tooltip)),
+              )
+              .map((tooltip) => tooltip.message)
+              .toList(),
+          labels,
+        );
+        final hits = find.descendant(
+          of: nav,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Semantics && widget.properties.button == true,
+          ),
+        );
+        expect(hits, findsNWidgets(4));
+        for (final label in labels) {
+          expect(bottomNavItem(label), findsOneWidget);
+          expect(
+            find.descendant(of: nav, matching: find.bySemanticsLabel(label)),
+            findsOneWidget,
+          );
+        }
+        for (final element in hits.evaluate()) {
+          final size = tester.getSize(find.byWidget(element.widget));
+          expect(size.width, greaterThanOrEqualTo(48));
+          expect(size.height, greaterThanOrEqualTo(48));
+        }
+        final navRect = tester.getRect(nav);
+        final pillRect = tester.getRect(
+          find.byKey(const Key('nav-pill-motion')),
+        );
+        expect(pillRect.width, AppShell.indicatorSize.width);
+        expect(pillRect.height, AppShell.indicatorSize.height);
+        expect(
+          pillRect.top,
+          closeTo(
+            navRect.top +
+                (AppShell.barHeight - AppShell.indicatorSize.height) / 2,
+            0.5,
+          ),
+        );
+        expect(pillRect.center.dy, closeTo(navRect.center.dy, 0.5));
+        final icons = find.descendant(of: nav, matching: find.byType(Icon));
+        expect(icons, findsNWidgets(4));
+        for (final element in icons.evaluate()) {
+          final icon = tester.widget<Icon>(find.byWidget(element.widget));
+          expect(icon.size, 24);
+          expect(
+            tester.getRect(find.byWidget(element.widget)).center.dy,
+            closeTo(navRect.center.dy, 0.5),
+          );
+        }
+      }
+
+      await expectLocalized('en');
+      final start = tester
+          .getTopLeft(find.byKey(const Key('sage-nav-indicator')))
+          .dx;
+      await tester.tap(bottomNavItem(AppStrings('en').navMap));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 140));
+      final mid = tester
+          .getTopLeft(find.byKey(const Key('sage-nav-indicator')))
+          .dx;
+      await tester.pumpAndSettle();
+      final end = tester
+          .getTopLeft(find.byKey(const Key('sage-nav-indicator')))
+          .dx;
+      expect(end, greaterThan(start + 20));
+      expect(mid, greaterThan(start + 4));
+      expect(mid, lessThan(end - 4));
+      final navRect = tester.getRect(find.byKey(const Key('app-bottom-nav')));
+      final pillRect = tester.getRect(find.byKey(const Key('nav-pill-motion')));
+      expect(pillRect.center.dy, closeTo(navRect.center.dy, 0.5));
+
+      await locale.setLocale('cs');
+      await tester.pumpAndSettle();
+      await expectLocalized('cs');
+      await locale.setLocale('de');
+      await tester.pumpAndSettle();
+      await expectLocalized('de');
+    },
+  );
 
   testWidgets('expanded width uses a labeled navigation rail', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);

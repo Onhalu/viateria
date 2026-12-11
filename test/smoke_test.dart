@@ -146,10 +146,18 @@ void main() {
     expect(find.byKey(const Key('app-bottom-nav-shell')), findsOneWidget);
 
     final strings = AppStrings('en');
-    expect(find.text(strings.catalogTitle), findsOneWidget);
-    expect(find.text(strings.navLastChallenge), findsOneWidget);
-    expect(find.text(strings.navMap), findsOneWidget);
-    expect(find.text(strings.navProfile), findsOneWidget);
+    expect(find.descendant(of: nav, matching: find.byType(Text)), findsNothing);
+    for (final label in [
+      strings.catalogTitle,
+      strings.navLastChallenge,
+      strings.navMap,
+      strings.navProfile,
+    ]) {
+      expect(
+        find.descendant(of: nav, matching: find.byTooltip(label)),
+        findsOneWidget,
+      );
+    }
 
     final screenSize = tester.getSize(find.byType(Scaffold).first);
     final navTop = tester.getTopLeft(nav).dy;
@@ -157,10 +165,7 @@ void main() {
 
     final list = find.byType(CustomScrollView);
     expect(list, findsOneWidget);
-    expect(
-      tester.getBottomLeft(list).dy,
-      lessThanOrEqualTo(navTop + 0.5),
-    );
+    expect(tester.getBottomLeft(list).dy, lessThanOrEqualTo(navTop + 0.5));
     await tester.scrollUntilVisible(
       find.text('Weekend hike'),
       300,

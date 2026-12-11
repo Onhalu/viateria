@@ -627,7 +627,10 @@ class _ToggleSurfaceState extends State<_ToggleSurface> {
           onDiploma: () {},
           onMedal: () {},
         ),
-        nav: const SizedBox(key: Key('app-bottom-nav'), height: 64),
+        nav: const SizedBox(
+          key: Key('app-bottom-nav'),
+          height: AppShell.barHeight,
+        ),
       ),
     );
   }
@@ -692,7 +695,10 @@ class _OffsetPayBarState extends State<_OffsetPayBar> {
           onDiploma: () {},
           onMedal: () {},
         ),
-        nav: const SizedBox(key: Key('app-bottom-nav'), height: 64),
+        nav: const SizedBox(
+          key: Key('app-bottom-nav'),
+          height: AppShell.barHeight,
+        ),
       ),
     );
   }
