@@ -431,7 +431,7 @@ void main() {
     final retry = tester.widget<FilledButton>(
       find.byKey(const Key('leaderboard-retry')),
     );
-    expect(retry.style?.backgroundColor?.resolve({}), BrandColors.forest);
+    expect(retry.style?.backgroundColor?.resolve({}), BrandColors.accent);
 
     failing.error = null;
     failing.me = const LeaderboardEntry(

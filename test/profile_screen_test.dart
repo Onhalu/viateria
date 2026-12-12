@@ -189,7 +189,7 @@ void main() {
         .style;
     expect(countStyle?.fontSize, 20);
     expect(countStyle?.fontWeight, FontWeight.w700);
-    expect(countStyle?.color, BrandColors.forest);
+    expect(countStyle?.color, BrandColors.accent);
 
     final labelStyle = tester
         .widget<Text>(find.text(strings.profileCatCity))

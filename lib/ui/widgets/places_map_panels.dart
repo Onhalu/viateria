@@ -124,7 +124,7 @@ class _FilterBodyState extends State<_FilterBody> {
                 FilledButton(
                   key: const Key('map-filter-apply'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: MapPalette.forest,
+                    backgroundColor: MapPalette.accent,
                     foregroundColor: MapPalette.cream,
                     minimumSize: const Size(120, 48),
                   ),

@@ -298,7 +298,7 @@ class ChallengeRewardSection extends StatelessWidget {
             key: const Key('challenge-save-diploma'),
             onPressed: locked ? null : onSaveDiploma,
             style: FilledButton.styleFrom(
-              backgroundColor: BrandColors.forest,
+              backgroundColor: BrandColors.accent,
               foregroundColor: BrandColors.cream,
             ),
             child: Text(strings.saveDiploma),

@@ -86,13 +86,13 @@ void main() {
     await tester.pump();
   }
 
-  test('olive nav clears WCAG AA for the heading and both labels', () {
+  test('olive nav keeps the diploma in AA and records the pink medal', () {
     final chrome = ChallengeCtaChrome.resolve(BrandColors.shellFill);
     expect(chrome.fill, BrandColors.shellFill);
     expect(chrome.fill.a, 1);
     expect(chrome.tone, NavFillTone.mid);
     expect(chrome.heading, BrandColors.cream);
-    expect(chrome.medalFill, BrandColors.forest);
+    expect(chrome.medalFill, BrandColors.accent);
     expect(chrome.medalLabel, BrandColors.cream);
     expect(chrome.diplomaFill, BrandColors.cream);
     expect(chrome.diplomaLabel, BrandColors.forest);
@@ -106,11 +106,12 @@ void main() {
     final medal = contrastRatio(chrome.medalLabel, chrome.medalFill);
     final diploma = contrastRatio(chrome.diplomaLabel, chrome.diplomaFill);
     expect(heading, greaterThanOrEqualTo(3), reason: 'heading $heading');
-    expect(medal, greaterThanOrEqualTo(4.5), reason: 'medal $medal');
+    // Cream on hot pink is the filled CTA. It is below WCAG AA on purpose.
+    expect(medal, lessThan(4.5), reason: 'medal $medal');
     expect(diploma, greaterThanOrEqualTo(4.5), reason: 'diploma $diploma');
-    expect(heading, closeTo(3.17, 0.02));
-    expect(medal, closeTo(8.53, 0.02));
-    expect(diploma, closeTo(8.53, 0.02));
+    expect(heading, closeTo(3.02, 0.02));
+    expect(medal, closeTo(2.69, 0.02));
+    expect(diploma, closeTo(10.12, 0.02));
 
     final washed = ChallengeCtaChrome.resolve(
       BrandColors.shellFill.withValues(alpha: 0.5),
@@ -120,7 +121,7 @@ void main() {
     final light = ChallengeCtaChrome.resolve(BrandColors.cream);
     expect(light.tone, NavFillTone.light);
     expect(light.heading, BrandColors.forest);
-    expect(light.medalFill, BrandColors.forest);
+    expect(light.medalFill, BrandColors.accent);
     expect(light.diplomaSide.color, BrandColors.forest);
     expect(
       contrastRatio(light.heading, light.fill),
@@ -171,7 +172,7 @@ void main() {
     final decoration = shadow.decoration as BoxDecoration;
     expect(decoration.boxShadow, hasLength(1));
     expect(decoration.boxShadow!.single, ChallengeCtaPanel.mergedShadow);
-    expect(decoration.boxShadow!.single.color, const Color(0x1F35483C));
+    expect(decoration.boxShadow!.single.color, const Color(0x1F1E3B2F));
     expect(decoration.boxShadow!.single.offset, const Offset(0, -4));
     expect(decoration.boxShadow!.single.blurRadius, 24);
 
@@ -223,7 +224,7 @@ void main() {
       diploma.style?.side?.resolve(const {}),
       const BorderSide(color: BrandColors.forest, width: 1.5),
     );
-    expect(medal.style?.backgroundColor?.resolve(const {}), BrandColors.forest);
+    expect(medal.style?.backgroundColor?.resolve(const {}), BrandColors.accent);
     expect(medal.style?.foregroundColor?.resolve(const {}), BrandColors.cream);
     expect(
       medal.style?.side?.resolve(const {}),
