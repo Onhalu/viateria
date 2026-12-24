@@ -30,19 +30,21 @@ void main() {
     expect(Breakpoints.profileMaxWidth, 640);
   });
 
-  test('cache pixels and supabase render urls', () {
+  test('cache pixels and supabase cover urls', () {
     expect(cachePixelsFor(100, 2), 200);
     expect(cachePixelsFor(0, 2), isNull);
     expect(cachePixelsFor(10, 0), isNull);
     expect(cachePixelsFor(double.nan, 2), isNull);
-    const url =
-        'https://abc.supabase.co/storage/v1/object/public/covers/a.jpg';
-    final rendered = Uri.parse(supabaseRenderUrl(url, 400));
-    expect(rendered.host, 'abc.supabase.co');
-    expect(rendered.path, '/storage/v1/render/image/public/covers/a.jpg');
-    expect(rendered.queryParameters['width'], '400');
-    expect(rendered.queryParameters['quality'], '70');
-    expect(rendered.queryParameters['resize'], isNull);
+    const url = 'https://abc.supabase.co/storage/v1/object/public/covers/a.jpg';
+    const webp =
+        'https://yzmbxxgesnbsqygzgdky.supabase.co/storage/v1/object/public/covers/hero.webp';
+    expect(supabaseRenderUrl(url, 400), url);
+    expect(supabaseRenderUrl(webp, 400), webp);
+    expect(supabaseRenderUrl(url, 400), isNot(contains('/render/image/')));
+    expect(
+      Uri.parse(supabaseRenderUrl(url, 400)).path,
+      '/storage/v1/object/public/covers/a.jpg',
+    );
     expect(catalogCoverShouldCrop(4 / 3), isTrue);
     expect(catalogCoverShouldCrop(1.13), isTrue);
     expect(catalogCoverShouldCrop(1.53), isTrue);
@@ -95,7 +97,10 @@ void main() {
     expect(icon.color, BrandColors.bark);
     await tester.tap(find.text('Retry'));
     expect(taps, 1);
-    expect(tester.getSize(find.byType(FilledButton)).height, greaterThanOrEqualTo(48));
+    expect(
+      tester.getSize(find.byType(FilledButton)).height,
+      greaterThanOrEqualTo(48),
+    );
   });
 
   testWidgets('skeleton is beige and stays still when motion is reduced', (
@@ -115,7 +120,9 @@ void main() {
     expect(decoration.color, BrandColors.beige.withValues(alpha: 0.4));
   });
 
-  testWidgets('blank network image shows the beige placeholder', (tester) async {
+  testWidgets('blank network image shows the beige placeholder', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -177,7 +184,11 @@ void main() {
         home: Scaffold(
           body: AppContentWidth(
             maxWidth: 440,
-            child: SizedBox(key: Key('inner'), width: double.infinity, height: 20),
+            child: SizedBox(
+              key: Key('inner'),
+              width: double.infinity,
+              height: 20,
+            ),
           ),
         ),
       ),
