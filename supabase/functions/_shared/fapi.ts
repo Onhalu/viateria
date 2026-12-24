@@ -48,6 +48,13 @@ export type FapiInvoice = {
   /** Parent invoice id for a later periodic charge. */
   parent?: unknown;
   cancelled?: unknown;
+  /** Shared by the proforma and the tax invoice of one FAPI order. */
+  invoice_group_id?: unknown;
+  paid_on?: unknown;
+  customer?: unknown;
+  proforma?: unknown;
+  credit_note?: unknown;
+  simplified_invoice?: unknown;
 };
 
 const UUID_V4 =

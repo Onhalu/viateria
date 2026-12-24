@@ -18,6 +18,10 @@ verify_jwt = true
 [functions.fapi-webhook]
 verify_jwt = false
 
+# FAPI medal purchase → redemption code. Separate token from fapi-webhook.
+[functions.fapi-issue-redemption-code]
+verify_jwt = false
+
 # Auth Send Email hook. Supabase signs the body; there is no user JWT.
 [functions.send-email]
 verify_jwt = false
