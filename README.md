@@ -62,14 +62,14 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 | `FTP_PASS` | FTP password |
 | `FTP_PATH` | Remote directory relative to the FTP home. Leave unset/empty to use `domains/viateria.limitlessdreams.cz`. Never `/` (main hub) and never `subdom/…` (HTTP 500). |
 
-Pushes to `main` and **Actions → Web release → Run workflow** build `flutter build web --release --base-href=/` and upload the `viateria-web` artifact. If `FTP_HOST` / `FTP_USER` / `FTP_PASS` are set, the same job then FTPS-uploads `build/web` into that remote directory. Deploy never runs on pull requests.
+Pushes to `main` and **Actions → Web release → Run workflow** build `flutter build web --release --base-href=/ --pwa-strategy=none` and upload the `viateria-web` artifact. The empty `flutter_service_worker.js` overwrites any previously deployed offline-first worker. CI then cache-busts `flutter_bootstrap.js`, `manifest.json`, and `main.dart.js` with `?v=<commit>`. If `FTP_HOST` / `FTP_USER` / `FTP_PASS` are set, the same job then FTPS-uploads `build/web` into that remote directory. Deploy never runs on pull requests.
 
 WEDOS FTPS needs `curl --ssl-reqd --ftp-pasv --ftp-skip-pasv-ip --ftp-create-dirs` with per-file retries (`tool/wedos_ftp_upload.sh`). A one-shot `lftp mirror` fails with `425 Security: Bad IP connecting`.
 
 ### 2. Local web build
 
 ```bash
-flutter build web --release --base-href=/ --dart-define-from-file=.env
+flutter build web --release --base-href=/ --pwa-strategy=none --dart-define-from-file=.env
 cp web/.htaccess build/web/.htaccess
 ```
 
@@ -79,13 +79,13 @@ cp web/.htaccess build/web/.htaccess
 
 Apache must serve `index.html` for unknown paths (Flutter web SPA) **and** override WEDOS's default `Cache-Control: max-age=259200` (3 days). Without the cache rules, browsers keep a stale `main.dart.js` after FTP deploy.
 
-`web/.htaccess` is copied into `build/web` by CI. If an FTP client skips dotfiles, upload that file to the domain root. Header rules (`Header always unset Cache-Control` / `Expires`, then `Header always set Cache-Control`) so WEDOS cannot append a second `max-age=259200`:
+`web/.htaccess` is copied into `build/web` by CI. If an FTP client skips dotfiles, upload that file to the domain root. Header rules (`Header always unset Cache-Control` / `Expires`, then `Header always set Cache-Control`) so WEDOS cannot append a second `max-age=259200`. The no-cache `FilesMatch` is last so it wins over the generic `.otf` immutable rule for `MaterialIcons-Regular.otf`:
 
 | Files | `Cache-Control` | Why |
 | --- | --- | --- |
-| `index.html`, `flutter_bootstrap.js`, `flutter_service_worker.js`, `.last_build_id` | `no-cache, must-revalidate` | Entrypoint / loader / SW / build id must be revalidated on every visit so a new release is picked up. |
-| `main.dart.js`, `flutter.js` (and deferred `main.dart.js_N.part.js`) | `max-age=0, must-revalidate` | These filenames are **not** content-hashed; a multi-day cache serves yesterday’s bundle. |
-| canvaskit, icons, fonts, wasm, images | `public, max-age=31536000, immutable` | Static / hashed assets; long cache is fine. |
+| `index.html`, `flutter_bootstrap.js`, `flutter_service_worker.js`, `version.json`, `manifest.json`, `main.dart.js`, `FontManifest.json`, `AssetManifest.bin.json`, `AssetManifest.json`, `MaterialIcons-Regular.otf` | `no-cache, no-store, must-revalidate` | Entrypoints, manifests, unhashed JS, and the icon font must be revalidated on every visit so a new release is picked up. |
+| `flutter.js`, deferred `main.dart.js_N.part.js`, `.last_build_id` | `no-cache, no-store, must-revalidate` | These filenames are **not** content-hashed; a multi-day cache serves yesterday’s bundle. |
+| canvaskit, icons, fonts (except MaterialIcons), wasm, images | `public, max-age=31536000, immutable` | Static / hashed assets; long cache is fine. |
 
 ### Map style (`MAP_STYLE_URL`)
 
