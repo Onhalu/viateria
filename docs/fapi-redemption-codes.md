@@ -20,6 +20,7 @@ CSV import of already-issued codes remains in [`docs/redemption-codes-import.md`
 | `315673` | Tajemství Českého středohoří | `7cb91390-1509-49c7-a0b6-b3f63fcdf202` |
 | `315682` | Po stopách rozhleden | `81ec84d0-d28d-4551-b92e-23fa5f7b47af` |
 | `315667` | Výzva srdce Orlických hor | `504286d2-913c-41a8-8738-b3540e3556c1` |
+| `315688` | Toulky po Vysočině | `0f48698b-832f-432f-b40e-020a53085a87` |
 
 The seed insert is guarded by `WHERE EXISTS (SELECT 1 FROM public.challenges WHERE id = …)` so a clean local database without those challenge rows still applies.
 

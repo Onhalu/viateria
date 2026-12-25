@@ -64,7 +64,8 @@ from (
     (315679, '3eb22c56-4785-40b7-8d48-34d06b1fc707'::uuid),
     (315673, '7cb91390-1509-49c7-a0b6-b3f63fcdf202'::uuid),
     (315682, '81ec84d0-d28d-4551-b92e-23fa5f7b47af'::uuid),
-    (315667, '504286d2-913c-41a8-8738-b3540e3556c1'::uuid)
+    (315667, '504286d2-913c-41a8-8738-b3540e3556c1'::uuid),
+    (315688, '0f48698b-832f-432f-b40e-020a53085a87'::uuid)
 ) as v(fapi_form_id, challenge_id)
 where exists (
   select 1 from public.challenges c where c.id = v.challenge_id
