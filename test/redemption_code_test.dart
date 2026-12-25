@@ -148,7 +148,8 @@ void main() {
     expect(find.text('Medal + diploma'), findsOneWidget);
     expect(medal.left, greaterThan(diploma.right));
     expect(link.top, greaterThanOrEqualTo(medal.bottom));
-    expect(link.height, greaterThanOrEqualTo(44));
+    expect(link.height, greaterThanOrEqualTo(48));
+    expect(link.center.dx, closeTo(medal.center.dx, 1.5));
     final panel = tester.getRect(find.byKey(const Key('challenge-cta-panel')));
     expect(link.bottom, lessThanOrEqualTo(panel.bottom));
   });
@@ -215,6 +216,14 @@ void main() {
     expect(find.textContaining(strings.payDigitalDiploma), findsWidgets);
     expect(find.byKey(const Key('challenge-pay-medal')), findsOneWidget);
     expect(find.byKey(const Key('challenge-pay-code')), findsOneWidget);
+    final inlineMedal = tester.getRect(
+      find.byKey(const Key('challenge-pay-medal')),
+    );
+    final inlineLink = tester.getRect(
+      find.byKey(const Key('challenge-pay-code')),
+    );
+    expect(inlineLink.center.dx, closeTo(inlineMedal.center.dx, 1.5));
+    expect(inlineLink.height, greaterThanOrEqualTo(48));
 
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await gesture.addPointer();

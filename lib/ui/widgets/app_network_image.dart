@@ -17,24 +17,14 @@ int? cachePixelsFor(double logicalWidth, double devicePixelRatio) {
   return (logicalWidth * devicePixelRatio).round().clamp(1, 4096);
 }
 
-/// Supabase Storage render URL so covers are not downloaded at full size.
+/// Cover URL for catalog cards, the home carousel, and the challenge hero.
 ///
-/// Other hosts are returned unchanged.
+/// Image Transformations are not enabled on this project, so
+/// `/storage/v1/render/image/public/...` returns 403. Callers keep the
+/// original `/storage/v1/object/public/...` URL and cap decode size with
+/// [ResizeImage]. [width] stays on the signature for those callers.
 String supabaseRenderUrl(String url, int? width) {
-  if (width == null || width <= 0) return url;
-  final uri = Uri.tryParse(url);
-  if (uri == null || !uri.hasScheme) return url;
-  if (!uri.host.contains('supabase.co')) return url;
-  const objectPrefix = '/storage/v1/object/';
-  if (!uri.path.contains(objectPrefix)) return url;
-  final path = uri.path.replaceFirst(objectPrefix, '/storage/v1/render/image/');
-  final params = Map<String, String>.from(uri.queryParameters);
-  params['width'] = '$width';
-  params.putIfAbsent('quality', () => '70');
-  // Width only. A `resize=cover` param would crop to a different ratio
-  // before the card can decide cover vs contain.
-  params.remove('resize');
-  return uri.replace(path: path, queryParameters: params).toString();
+  return url;
 }
 
 /// 4:3 card photos within ±15% of 4:3 (1.13–1.53) may crop. Anything else

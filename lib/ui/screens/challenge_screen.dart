@@ -1985,7 +1985,11 @@ class _ChallengePayCtas extends StatelessWidget {
                 buttons,
                 if (link != null) ...[
                   const SizedBox(height: ChallengeCtaPanel.haveCodeGap),
-                  link,
+                  HaveCodeLinkSlot(
+                    sideBySide: !narrow,
+                    gap: rowGap,
+                    child: link,
+                  ),
                 ],
                 if (note != null) ...[
                   const SizedBox(height: 8),

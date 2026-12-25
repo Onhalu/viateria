@@ -176,8 +176,12 @@ class ChallengeCtaPanel extends StatelessWidget {
   static const stackGap = 8.0;
 
   /// Gap and hit size of the text link under the two pay buttons.
+  ///
+  /// 52 dp fits two wrapped 15 dp lines plus vertical padding, and stays
+  /// above the 48 dp tap target. Side-by-side halves on 360–390 dp phones
+  /// wrap CS/EN/DE onto those two lines.
   static const haveCodeGap = 4.0;
-  static const haveCodeLinkHeight = 48.0;
+  static const haveCodeLinkHeight = 52.0;
   static const stackBelow = 340.0;
   static const contentMaxWidth = 560.0;
   static const buttonHeight = 48.0;
@@ -314,7 +318,11 @@ class ChallengeCtaPanel extends StatelessWidget {
                   buttons,
                   if (link != null) ...[
                     const SizedBox(height: haveCodeGap),
-                    link,
+                    HaveCodeLinkSlot(
+                      sideBySide: !stack,
+                      gap: between,
+                      child: link,
+                    ),
                   ],
                 ],
               ),
@@ -432,6 +440,36 @@ class ChallengeStickyCta extends StatelessWidget {
   }
 }
 
+/// Places [HaveCodeLink] under the medal button when the pay CTAs share a row.
+///
+/// Side-by-side rows keep the same flex and [gap] as the buttons. Stacked
+/// layouts keep the link centered across the full width.
+class HaveCodeLinkSlot extends StatelessWidget {
+  const HaveCodeLinkSlot({
+    super.key,
+    required this.sideBySide,
+    required this.gap,
+    required this.child,
+  });
+
+  final bool sideBySide;
+  final double gap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!sideBySide) return child;
+    return Row(
+      key: const Key('have-code-link-slot'),
+      children: [
+        const Expanded(child: SizedBox()),
+        SizedBox(width: gap),
+        Expanded(child: Center(child: child)),
+      ],
+    );
+  }
+}
+
 /// Underlined Forest text link under the two pay buttons.
 class HaveCodeLink extends StatelessWidget {
   const HaveCodeLink({super.key, required this.label, required this.onPressed});
@@ -450,9 +488,12 @@ class HaveCodeLink extends StatelessWidget {
         backgroundColor: Colors.transparent,
         minimumSize: const Size(48, ChallengeCtaPanel.haveCodeLinkHeight),
         tapTargetSize: MaterialTapTargetSize.padded,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        // No horizontal inset: the medal half on a 360 dp phone is ~142 dp,
+        // and DE/EN need that full width to wrap onto two lines.
+        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
         shape: const RoundedRectangleBorder(),
         side: BorderSide.none,
+        alignment: Alignment.center,
         textStyle: const TextStyle(
           fontFamily: 'Roboto',
           fontSize: 15,
@@ -465,6 +506,7 @@ class HaveCodeLink extends StatelessWidget {
       child: Text(
         label,
         textAlign: TextAlign.center,
+        softWrap: true,
         style: TextStyle(
           color: BrandColors.forest.withValues(alpha: enabled ? 1 : 0.4),
           decoration: TextDecoration.underline,

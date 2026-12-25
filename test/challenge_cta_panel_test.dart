@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:viateria/data/app_services.dart';
@@ -14,6 +17,46 @@ import 'package:viateria/ui/widgets/shell_bottom_surface.dart';
 
 import 'challenge_reward_test.dart';
 import 'helpers/fakes.dart';
+
+Directory? _materialFontsDir() {
+  final roots = <String>[
+    if (Platform.environment['FLUTTER_ROOT'] != null)
+      Platform.environment['FLUTTER_ROOT']!,
+  ];
+  var cursor = File(Platform.resolvedExecutable).parent;
+  for (var i = 0; i < 8; i++) {
+    roots.add(cursor.path);
+    final parent = cursor.parent;
+    if (parent.path == cursor.path) break;
+    cursor = parent;
+  }
+  for (final root in roots) {
+    final dir = Directory('$root/bin/cache/artifacts/material_fonts');
+    if (dir.existsSync()) return dir;
+    final nested = Directory('$root/cache/artifacts/material_fonts');
+    if (nested.existsSync()) return nested;
+  }
+  return null;
+}
+
+Future<void> _loadRoboto() async {
+  final fonts = _materialFontsDir();
+  if (fonts == null) {
+    fail('Roboto material fonts are required to measure have-code wrapping');
+  }
+  final loader = FontLoader('Roboto');
+  for (final name in ['Roboto-Regular.ttf', 'Roboto-Bold.ttf']) {
+    final file = File('${fonts.path}/$name');
+    if (!file.existsSync()) {
+      fail('Missing ${file.path}');
+    }
+    final bytes = file.readAsBytesSync();
+    loader.addFont(
+      Future<ByteData>.value(ByteData.sublistView(Uint8List.fromList(bytes))),
+    );
+  }
+  await loader.load();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +77,7 @@ void main() {
     double textScale = 1,
     double safeBottom = 0,
     Color? navFill,
+    bool haveCode = false,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -45,8 +89,10 @@ void main() {
       diplomaLabel: strings.payDigitalDiploma,
       medalLabel: strings.payMedalAndDiploma,
       loadingLabel: strings.buttonLoading,
+      haveCodeLabel: haveCode ? strings.haveCode : null,
       onDiploma: () {},
       onMedal: () {},
+      onHaveCode: haveCode ? () {} : null,
       navFill: navFill ?? BrandColors.shellFill,
     );
     await tester.pumpWidget(
@@ -122,10 +168,7 @@ void main() {
     expect(light.heading, BrandColors.forest);
     expect(light.medalFill, BrandColors.forest);
     expect(light.diplomaSide.color, BrandColors.forest);
-    expect(
-      contrastRatio(light.heading, light.fill),
-      greaterThanOrEqualTo(3),
-    );
+    expect(contrastRatio(light.heading, light.fill), greaterThanOrEqualTo(3));
 
     final dark = ChallengeCtaChrome.resolve(BrandColors.forest);
     expect(dark.tone, NavFillTone.dark);
@@ -214,7 +257,10 @@ void main() {
         matching: find.byType(FilledButton),
       ),
     );
-    expect(diploma.style?.backgroundColor?.resolve(const {}), BrandColors.cream);
+    expect(
+      diploma.style?.backgroundColor?.resolve(const {}),
+      BrandColors.cream,
+    );
     expect(
       diploma.style?.foregroundColor?.resolve(const {}),
       BrandColors.forest,
@@ -245,8 +291,14 @@ void main() {
       find.byKey(const Key('challenge-cta-hairline')),
     );
     expect(hairline.height, closeTo(1, 0.1));
-    expect(hairline.left - panel.left, closeTo(ChallengeCtaPanel.hairlineInset, 0.5));
-    expect(panel.right - hairline.right, closeTo(ChallengeCtaPanel.hairlineInset, 0.5));
+    expect(
+      hairline.left - panel.left,
+      closeTo(ChallengeCtaPanel.hairlineInset, 0.5),
+    );
+    expect(
+      panel.right - hairline.right,
+      closeTo(ChallengeCtaPanel.hairlineInset, 0.5),
+    );
     expect(panel.bottom - hairline.bottom, closeTo(0, 0.5));
   });
 
@@ -275,12 +327,16 @@ void main() {
     );
     expect(extent(tester), 0);
     expect(
-      tester.widget<IgnorePointer>(find.byKey(const Key('challenge-cta-motion'))).ignoring,
+      tester
+          .widget<IgnorePointer>(find.byKey(const Key('challenge-cta-motion')))
+          .ignoring,
       isTrue,
     );
   });
 
-  testWidgets('buttons share a row from 340 and stack below it', (tester) async {
+  testWidgets('buttons share a row from 340 and stack below it', (
+    tester,
+  ) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPadding);
@@ -334,6 +390,136 @@ void main() {
     );
     expect(stackedDiploma.width, closeTo(stackedMedal.width, 0.5));
   });
+
+  testWidgets(
+    'have-code link sits under the medal button when the CTAs share a row',
+    (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      await tester.runAsync(_loadRoboto);
+
+      for (final locale in ['cs', 'en', 'de']) {
+        for (final width in [360.0, 390.0]) {
+          await pumpSurface(
+            tester,
+            size: Size(width, 844),
+            locale: locale,
+            haveCode: true,
+          );
+          expect(tester.takeException(), isNull, reason: '$locale $width');
+          expect(
+            tester.widget(find.byKey(const Key('challenge-floating-pay-ctas'))),
+            isA<Row>(),
+          );
+          final medal = tester.getRect(
+            find.byKey(const Key('challenge-floating-pay-medal')),
+          );
+          final diploma = tester.getRect(
+            find.byKey(const Key('challenge-floating-pay-diploma')),
+          );
+          final link = tester.getRect(
+            find.byKey(const Key('challenge-floating-have-code')),
+          );
+          final panel = tester.getRect(
+            find.byKey(const Key('challenge-cta-panel')),
+          );
+          expect(medal.left - diploma.right, ChallengeCtaPanel.rowGap);
+          expect(link.center.dx, closeTo(medal.center.dx, 1.5));
+          expect(link.left, greaterThanOrEqualTo(medal.left - 1));
+          expect(link.right, lessThanOrEqualTo(medal.right + 1));
+          expect(link.top, greaterThanOrEqualTo(medal.bottom));
+          expect(link.height, greaterThanOrEqualTo(48));
+          expect(
+            link.height,
+            lessThanOrEqualTo(ChallengeCtaPanel.haveCodeLinkHeight + 0.5),
+          );
+          expect(link.bottom, lessThanOrEqualTo(panel.bottom));
+          expect(
+            panel.height,
+            lessThanOrEqualTo(
+              ChallengeCtaPanel.bodyHeight(
+                    width,
+                    headingLines: 2,
+                    haveCode: true,
+                  ) +
+                  1,
+            ),
+          );
+          final labelFinder = find.descendant(
+            of: find.byKey(const Key('challenge-floating-have-code')),
+            matching: find.byType(Text),
+          );
+          final label = tester.widget<Text>(labelFinder);
+          expect(label.textAlign, TextAlign.center);
+          expect(label.maxLines, isNull);
+          expect(label.overflow, isNot(TextOverflow.ellipsis));
+          expect(label.softWrap, isTrue);
+          final textSize = tester.getSize(labelFinder);
+          expect(
+            textSize.height,
+            lessThanOrEqualTo(36.5),
+            reason: '$locale $width should wrap onto two lines',
+          );
+          expect(find.text(AppStrings(locale).haveCode), findsOneWidget);
+        }
+      }
+
+      await pumpSurface(
+        tester,
+        size: const Size(339, 700),
+        locale: 'cs',
+        haveCode: true,
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.widget(find.byKey(const Key('challenge-floating-pay-ctas'))),
+        isA<Column>(),
+      );
+      final stackedPanel = tester.getRect(
+        find.byKey(const Key('challenge-cta-content')),
+      );
+      final stackedLink = tester.getRect(
+        find.byKey(const Key('challenge-floating-have-code')),
+      );
+      expect(stackedLink.center.dx, closeTo(stackedPanel.center.dx, 1.5));
+      expect(stackedLink.width, closeTo(stackedPanel.width, 1));
+      expect(stackedLink.height, greaterThanOrEqualTo(48));
+
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topRight,
+              child: ChallengeStickyCta(
+                heading: AppStrings('cs').joinChallenge,
+                diplomaLabel: AppStrings('cs').payDigitalDiploma,
+                medalLabel: AppStrings('cs').payMedalAndDiploma,
+                haveCodeLabel: AppStrings('cs').haveCode,
+                loadingLabel: AppStrings('cs').buttonLoading,
+                onDiploma: () {},
+                onMedal: () {},
+                onHaveCode: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final sticky = tester.getRect(
+        find.byKey(const Key('challenge-sticky-cta')),
+      );
+      final stickyLink = tester.getRect(
+        find.byKey(const Key('challenge-sticky-have-code')),
+      );
+      expect(stickyLink.center.dx, closeTo(sticky.center.dx, 1.5));
+      expect(stickyLink.height, greaterThanOrEqualTo(48));
+    },
+  );
 
   testWidgets('German labels at text scale 1.3 sit above a 34 dp inset', (
     tester,
@@ -496,7 +682,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('challenge-cta-panel')), findsNothing);
-    expect(find.byKey(const Key('challenge-floating-pay-diploma')), findsNothing);
+    expect(
+      find.byKey(const Key('challenge-floating-pay-diploma')),
+      findsNothing,
+    );
     expect(find.text('Digitální diplom'), findsNothing);
     final scrollable = tester.state<ScrollableState>(
       find
@@ -587,9 +776,7 @@ Widget _liveScreen(
 }) {
   return MultiProvider(
     providers: [
-      ChangeNotifierProvider(
-        create: (_) => LocaleController(initial: locale),
-      ),
+      ChangeNotifierProvider(create: (_) => LocaleController(initial: locale)),
       ChangeNotifierProvider(
         create: (_) => LastOpenedChallengeStore(initialId: challengeId),
       ),
