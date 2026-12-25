@@ -69,6 +69,11 @@ export type HandlerDeps = {
     codeHint: string;
     expiresAt: string;
   }) => Promise<IssueRow>;
+  claimSync: (id: string) => Promise<{
+    claimed: boolean;
+    seSyncedAt: string | null;
+  }>;
+  releaseClaim: (id: string) => Promise<void>;
   markSynced: (id: string) => Promise<void>;
   importContact: (
     config: SmartEmailingConfig,
@@ -271,8 +276,35 @@ export async function handleIssueRedemptionCode(
     return json({ status: "already_issued" });
   }
 
+  let claim: { claimed: boolean; seSyncedAt: string | null };
+  try {
+    claim = await deps.claimSync(issued.id);
+  } catch {
+    safeLog("error", "se_sync_claim_failed", {
+      invoiceId,
+      codeId: issued.id,
+    });
+    return json({ status: "FAILED", message: "sync claim failed" }, 500);
+  }
+  if (claim.seSyncedAt) {
+    safeLog("info", "already_issued", {
+      invoiceId,
+      invoiceGroupId: groupId,
+      codeId: issued.id,
+    });
+    return json({ status: "already_issued" });
+  }
+  if (!claim.claimed) {
+    safeLog("info", "se_sync_in_flight", {
+      invoiceId,
+      codeId: issued.id,
+    });
+    return json({ status: "FAILED", message: "sync in flight" }, 500);
+  }
+
   const seConfig = smartEmailingConfigFromEnv((name) => deps.env.get(name));
   if (!seConfig) {
+    await releaseQuietly(deps, issued.id);
     safeLog("error", "smartemailing_config_missing", {
       invoiceId,
       codeId: issued.id,
@@ -291,6 +323,7 @@ export async function handleIssueRedemptionCode(
     challengeTitle: mapping.title,
   });
   if (!imported.ok) {
+    await releaseQuietly(deps, issued.id);
     safeLog("error", "smartemailing_import_failed", {
       invoiceId,
       codeId: issued.id,
@@ -320,6 +353,14 @@ export async function handleIssueRedemptionCode(
     created: issued.created,
   });
   return json({ status: "issued" });
+}
+
+async function releaseQuietly(deps: HandlerDeps, id: string): Promise<void> {
+  try {
+    await deps.releaseClaim(id);
+  } catch {
+    safeLog("error", "se_sync_claim_release_failed", { codeId: id });
+  }
 }
 
 export function defaultFetchInvoice(

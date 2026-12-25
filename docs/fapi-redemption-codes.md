@@ -70,7 +70,7 @@ FAPI POSTs `id` (or `invoice`), `time`, `security`. The function:
 3. Returns HTTP 200 `{ "status": "skipped", "reason": "…" }` for unpaid, cancelled, proforma, credit note, in-app `viateria:` / `viateria-plus` / `user_id` / `challenge_id` invoices, unmapped forms, and a missing buyer email.
 4. Derives `VYS-YYYY-XXXXXX` from `HMAC-SHA256(REDEMPTION_CODE_SECRET, invoice_group_id:attempt)`. December `paid_on` (Europe/Prague) prints the next year. The alphabet is `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`.
 5. Inserts the hash through `issue_redemption_code_for_invoice`. A second document with the same `invoice_group_id` (proforma then tax invoice) returns the existing row.
-6. Imports the contact into SmartEmailing. A non-2xx or network error returns HTTP 500 so FAPI retries. The retry derives the same code. After a successful import, `se_synced_at` is set and a later replay returns `{ "status": "already_issued" }` without calling SmartEmailing again.
+6. Claims a two-minute SmartEmailing import lease, then imports the contact. A concurrent delivery that finds the lease held returns HTTP 500 so FAPI retries later. A non-2xx or network error releases the lease and returns HTTP 500 so FAPI retries. The retry derives the same code. After a successful import, `se_synced_at` is set and a later replay returns `{ "status": "already_issued" }` without calling SmartEmailing again.
 
 The buyer email is stored as `lower(btrim(email))` and must match the Vandery account at redeem. The code expires one year after `paid_on`.
 
@@ -103,10 +103,10 @@ The contact is added to the list as `confirmed`. `preserve_unsubscribed` keeps a
 
 Migration: `supabase/migrations/20261224120000_fapi_issue_redemption_code.sql`.
 
-- Adds `fapi_invoice_group_id`, `fapi_invoice_id`, `fapi_form_id`, `se_synced_at` to `challenge_redemption_codes`.
+- Adds `fapi_invoice_group_id`, `fapi_invoice_id`, `fapi_form_id`, `se_synced_at`, `se_sync_claimed_at` to `challenge_redemption_codes`.
 - Partial unique index on `fapi_invoice_group_id`.
 - `challenge_redemption_forms`, RLS on, `service_role` only.
-- `issue_redemption_code_for_invoice` and `mark_redemption_code_se_synced`, `EXECUTE` for `service_role` only.
+- `issue_redemption_code_for_invoice`, `claim_redemption_code_se_sync`, `release_redemption_code_se_claim`, and `mark_redemption_code_se_synced`, `EXECUTE` for `service_role` only.
 
 Apply on staging only after explicit approval. Production apply is a separate Ask-first step.
 

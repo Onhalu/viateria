@@ -13,7 +13,8 @@ alter table public.challenge_redemption_codes
   add column if not exists fapi_invoice_group_id text,
   add column if not exists fapi_invoice_id text,
   add column if not exists fapi_form_id integer,
-  add column if not exists se_synced_at timestamptz;
+  add column if not exists se_synced_at timestamptz,
+  add column if not exists se_sync_claimed_at timestamptz;
 
 comment on column public.challenge_redemption_codes.fapi_invoice_group_id is
   'FAPI invoice_group_id shared by the proforma and the tax invoice of one order. Null for CSV-imported codes.';
@@ -26,6 +27,9 @@ comment on column public.challenge_redemption_codes.fapi_form_id is
 
 comment on column public.challenge_redemption_codes.se_synced_at is
   'Set after SmartEmailing import succeeds. Null means the code exists but the email has not been handed off yet.';
+
+comment on column public.challenge_redemption_codes.se_sync_claimed_at is
+  'Lease held while one webhook invocation imports the contact into SmartEmailing. A stale lease can be reclaimed after two minutes.';
 
 create unique index if not exists challenge_redemption_codes_fapi_invoice_group_uidx
   on public.challenge_redemption_codes (fapi_invoice_group_id)
@@ -222,7 +226,8 @@ begin
   end if;
 
   update public.challenge_redemption_codes
-  set se_synced_at = coalesce(se_synced_at, now())
+  set se_synced_at = coalesce(se_synced_at, now()),
+      se_sync_claimed_at = null
   where id = p_id
   returning se_synced_at into v_synced;
 
@@ -240,4 +245,87 @@ comment on function public.mark_redemption_code_se_synced(uuid) is
 revoke all on function public.mark_redemption_code_se_synced(uuid)
   from public, anon, authenticated;
 grant execute on function public.mark_redemption_code_se_synced(uuid)
+  to service_role;
+
+-- One in-flight SmartEmailing import per code. A crashed worker's lease
+-- expires after two minutes so a FAPI retry can import again.
+create or replace function public.claim_redemption_code_se_sync(
+  p_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_synced timestamptz;
+  v_claimed timestamptz;
+begin
+  if p_id is null then
+    raise exception 'id required' using errcode = '22023';
+  end if;
+
+  update public.challenge_redemption_codes
+  set se_sync_claimed_at = now()
+  where id = p_id
+    and se_synced_at is null
+    and (
+      se_sync_claimed_at is null
+      or se_sync_claimed_at < now() - interval '2 minutes'
+    )
+  returning se_synced_at, se_sync_claimed_at
+    into v_synced, v_claimed;
+
+  if found then
+    return jsonb_build_object('claimed', true, 'se_synced_at', v_synced);
+  end if;
+
+  select se_synced_at, se_sync_claimed_at
+    into v_synced, v_claimed
+  from public.challenge_redemption_codes
+  where id = p_id;
+
+  if not found then
+    raise exception 'redemption code not found' using errcode = 'P0002';
+  end if;
+
+  return jsonb_build_object(
+    'claimed', false,
+    'se_synced_at', v_synced
+  );
+end;
+$$;
+
+comment on function public.claim_redemption_code_se_sync(uuid) is
+  'Service-role lease for one SmartEmailing import. claimed=false means another invocation holds the lease or the row is already synced.';
+
+revoke all on function public.claim_redemption_code_se_sync(uuid)
+  from public, anon, authenticated;
+grant execute on function public.claim_redemption_code_se_sync(uuid)
+  to service_role;
+
+create or replace function public.release_redemption_code_se_claim(
+  p_id uuid
+) returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_id is null then
+    raise exception 'id required' using errcode = '22023';
+  end if;
+
+  update public.challenge_redemption_codes
+  set se_sync_claimed_at = null
+  where id = p_id
+    and se_synced_at is null;
+end;
+$$;
+
+comment on function public.release_redemption_code_se_claim(uuid) is
+  'Service-role release of an unfinished SmartEmailing import lease so a FAPI retry can claim it immediately.';
+
+revoke all on function public.release_redemption_code_se_claim(uuid)
+  from public, anon, authenticated;
+grant execute on function public.release_redemption_code_se_claim(uuid)
   to service_role;

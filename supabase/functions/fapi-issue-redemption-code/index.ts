@@ -63,6 +63,35 @@ Deno.serve(async (req) => {
       if (error) throw new Error(error.message);
       return asIssueRow(data);
     },
+    claimSync: async (id) => {
+      if (!supabaseUrl || !serviceKey) {
+        throw new Error("supabase service role missing");
+      }
+      const admin = createClient(supabaseUrl, serviceKey);
+      const { data, error } = await admin.rpc("claim_redemption_code_se_sync", {
+        p_id: id,
+      });
+      if (error) throw new Error(error.message);
+      const row = data && typeof data === "object" && !Array.isArray(data)
+        ? data as Record<string, unknown>
+        : {};
+      return {
+        claimed: row.claimed === true,
+        seSyncedAt: typeof row.se_synced_at === "string"
+          ? row.se_synced_at
+          : null,
+      };
+    },
+    releaseClaim: async (id) => {
+      if (!supabaseUrl || !serviceKey) {
+        throw new Error("supabase service role missing");
+      }
+      const admin = createClient(supabaseUrl, serviceKey);
+      const { error } = await admin.rpc("release_redemption_code_se_claim", {
+        p_id: id,
+      });
+      if (error) throw new Error(error.message);
+    },
     markSynced: async (id) => {
       if (!supabaseUrl || !serviceKey) {
         throw new Error("supabase service role missing");

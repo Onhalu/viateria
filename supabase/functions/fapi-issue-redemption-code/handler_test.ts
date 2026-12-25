@@ -23,6 +23,7 @@ type StoreRow = {
   id: string;
   code_hash: string;
   se_synced_at: string | null;
+  se_sync_claimed_at: number | null;
 };
 
 function envMap(overrides: Record<string, string | undefined> = {}) {
@@ -95,6 +96,7 @@ function memoryDeps(options: {
   importOk?: boolean;
   store?: Map<string, StoreRow>;
   imports?: SmartEmailingContact[];
+  importDelayMs?: number;
 }): HandlerDeps {
   const store = options.store ?? new Map<string, StoreRow>();
   const imports = options.imports ?? [];
@@ -130,6 +132,7 @@ function memoryDeps(options: {
         id: "code-1",
         code_hash: input.codeHash,
         se_synced_at: null,
+        se_sync_claimed_at: null,
       };
       store.set(input.invoiceGroupId, row);
       return {
@@ -139,13 +142,44 @@ function memoryDeps(options: {
         se_synced_at: null,
       };
     },
+    claimSync: async (id) => {
+      for (const row of store.values()) {
+        if (row.id !== id) continue;
+        if (row.se_synced_at) {
+          return { claimed: false, seSyncedAt: row.se_synced_at };
+        }
+        const now = Date.now();
+        if (
+          row.se_sync_claimed_at != null &&
+          now - row.se_sync_claimed_at < 120_000
+        ) {
+          return { claimed: false, seSyncedAt: null };
+        }
+        row.se_sync_claimed_at = now;
+        return { claimed: true, seSyncedAt: null };
+      }
+      throw new Error("missing row");
+    },
+    releaseClaim: async (id) => {
+      for (const row of store.values()) {
+        if (row.id === id && row.se_synced_at == null) {
+          row.se_sync_claimed_at = null;
+        }
+      }
+    },
     markSynced: async (id) => {
       for (const row of store.values()) {
-        if (row.id === id) row.se_synced_at = "2026-06-15T10:01:00Z";
+        if (row.id === id) {
+          row.se_synced_at = "2026-06-15T10:01:00Z";
+          row.se_sync_claimed_at = null;
+        }
       }
     },
     importContact: async (_config, contact) => {
       imports.push(contact);
+      if (options.importDelayMs) {
+        await new Promise((resolve) => setTimeout(resolve, options.importDelayMs));
+      }
       if (options.importOk === false) return { ok: false, status: 503 };
       return { ok: true };
     },
@@ -306,6 +340,7 @@ Deno.test("already se_synced_at skips SmartEmailing", async () => {
       id: "code-1",
       code_hash: derived.codeHash,
       se_synced_at: "2026-06-15T10:01:00Z",
+      se_sync_claimed_at: null,
     }],
   ]);
   const imports: SmartEmailingContact[] = [];
@@ -380,4 +415,24 @@ Deno.test("logs never contain the plaintext code", async () => {
     assert(!line.includes(CODE_SECRET), "secret leaked");
     assert(!line.includes(TOKEN), "token leaked");
   }
+});
+
+Deno.test("concurrent deliveries import SmartEmailing only once", async () => {
+  const invoice = paidInvoice();
+  const store = new Map<string, StoreRow>();
+  const imports: SmartEmailingContact[] = [];
+  const deps = memoryDeps({
+    invoice,
+    store,
+    imports,
+    importDelayMs: 40,
+  });
+  const [first, second] = await Promise.all([
+    handleIssueRedemptionCode(await notificationRequest(invoice), deps),
+    handleIssueRedemptionCode(await notificationRequest(invoice), deps),
+  ]);
+  const statuses = [first.status, second.status].sort();
+  assert(statuses[0] === 200 && statuses[1] === 500, `statuses ${statuses}`);
+  assert(imports.length === 1, `imports ${imports.length}`);
+  assert(store.get(GROUP)?.se_synced_at != null, "synced after the winner");
 });
