@@ -4,6 +4,8 @@ SPEC: `SPEC-challenge-redemption-codes` (SCHVÁLENO 2026-11-05, OQ-R1–R10 LOCK
 
 Codes from vyšlápni.cz orders become rows in `public.challenge_redemption_codes`. The database stores a SHA-256 hash, not the code. The app redeems through the Edge function `redeem-challenge-code`. There is no admin screen.
 
+Automatic issuance after a mapped FAPI medal payment is documented in [`docs/fapi-redemption-codes.md`](fapi-redemption-codes.md). This file stays the CSV import path.
+
 **Ask first before running this against production.** Do not apply the migration or this SQL as part of the implementation PR, and do not deploy the Edge function until that is explicitly approved. Do not commit the source CSV.
 
 ## CSV
