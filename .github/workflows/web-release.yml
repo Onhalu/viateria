@@ -59,7 +59,9 @@ jobs:
           STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
           FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
         run: |
-          flutter build web --release --base-href=/ \
+          # --pwa-strategy=none emits an empty flutter_service_worker.js so this
+          # upload overwrites any previously deployed offline-first worker.
+          flutter build web --release --base-href=/ --pwa-strategy=none \
             --dart-define="SUPABASE_URL=${SUPABASE_URL}" \
             --dart-define="SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}" \
             --dart-define="MAP_STYLE_URL=${MAP_STYLE_URL}" \
@@ -69,6 +71,126 @@ jobs:
       # Flutter may skip dotfiles when copying web/ → build/web.
       - name: Install Apache SPA rewrite (.htaccess)
         run: cp web/.htaccess build/web/.htaccess
+
+      - name: Cache-bust CDN entrypoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${GITHUB_SHA:-}" ]; then
+            BUILD_VER="${GITHUB_SHA::8}"
+          else
+            BUILD_VER="$(date +%s)"
+          fi
+          if ! [[ "$BUILD_VER" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::BUILD_VER is empty or unsafe: ${BUILD_VER}"
+            exit 1
+          fi
+          echo "BUILD_VER=${BUILD_VER}"
+
+          INDEX="build/web/index.html"
+          BOOT="build/web/flutter_bootstrap.js"
+          HTACCESS="build/web/.htaccess"
+          SW="build/web/flutter_service_worker.js"
+          test -f "$INDEX" || { echo "::error::${INDEX} missing"; exit 1; }
+          test -f "$BOOT" || { echo "::error::${BOOT} missing"; exit 1; }
+          test -f "$HTACCESS" || { echo "::error::${HTACCESS} missing"; exit 1; }
+
+          grep -q 'RewriteRule . /index.html \[L\]' "$HTACCESS" || {
+            echo "::error::SPA rewrite missing from ${HTACCESS}"
+            exit 1
+          }
+          if grep -qE '^[[:space:]]*Options[[:space:]]' "$HTACCESS"; then
+            echo "::error::${HTACCESS} must not set Options (WEDOS rejects it)"
+            exit 1
+          fi
+          grep -q 'Header always set Cache-Control "no-cache, no-store, must-revalidate"' "$HTACCESS" || {
+            echo "::error::${HTACCESS} is missing no-cache, no-store, must-revalidate"
+            exit 1
+          }
+          grep -q 'Header always unset Cache-Control' "$HTACCESS" || {
+            echo "::error::${HTACCESS} must unset Cache-Control before setting it"
+            exit 1
+          }
+          grep -q 'Header always unset Expires' "$HTACCESS" || {
+            echo "::error::${HTACCESS} must unset Expires before setting it"
+            exit 1
+          }
+          grep -q 'Header always set Pragma "no-cache"' "$HTACCESS" || {
+            echo "::error::${HTACCESS} is missing Pragma no-cache"
+            exit 1
+          }
+          grep -q 'Header always set Expires "0"' "$HTACCESS" || {
+            echo "::error::${HTACCESS} is missing Expires 0"
+            exit 1
+          }
+          for entry in index.html flutter_bootstrap.js flutter_service_worker.js version.json manifest.json main.dart.js FontManifest.json AssetManifest.bin.json AssetManifest.json MaterialIcons-Regular.otf; do
+            # FilesMatch escapes dots (flutter_bootstrap\.js). Accept either form.
+            if ! grep -Fq "$entry" "$HTACCESS" && ! grep -Fq "${entry//./\\.}" "$HTACCESS"; then
+              echo "::error::${HTACCESS} does not mention ${entry}"
+              exit 1
+            fi
+          done
+
+          # An empty worker overwrites a previously deployed offline-first worker.
+          # FTP upload does not delete remote files, so the empty file must exist.
+          # A missing or non-empty file means --pwa-strategy=none was dropped.
+          if [ ! -f "$SW" ] || [ -s "$SW" ]; then
+            echo "::error::flutter_service_worker.js must exist and be empty so this deploy overwrites a caching service worker"
+            exit 1
+          fi
+
+          python3 - "$BUILD_VER" "$INDEX" "$BOOT" <<'PY'
+          import pathlib, sys
+          ver, index_path, boot_path = sys.argv[1:]
+          index = pathlib.Path(index_path).read_text()
+          boot = pathlib.Path(boot_path).read_text()
+
+          def swap_attr(text, attr, filename, label):
+              old = f'{attr}="{filename}"'
+              new = f'{attr}="{filename}?v={ver}"'
+              if old not in text:
+                  raise SystemExit(f'::error::{label} is missing {old}')
+              return text.replace(old, new)
+
+          index = swap_attr(index, "src", "flutter_bootstrap.js", "index.html")
+          index = swap_attr(index, "href", "manifest.json", "index.html")
+          if f'src="flutter_bootstrap.js?v={ver}"' not in index:
+              raise SystemExit("::error::index.html flutter_bootstrap.js was not cache-busted")
+          if f'href="manifest.json?v={ver}"' not in index:
+              raise SystemExit("::error::index.html manifest.json was not cache-busted")
+          if 'src="flutter_bootstrap.js"' in index or 'href="manifest.json"' in index:
+              raise SystemExit("::error::index.html still has an unversioned entry URL")
+
+          # Flutter fetches the app from buildConfig.mainJsPath
+          # ("mainJsPath":"main.dart.js" inside _flutter.buildConfig). The inlined
+          # loader also contains quoted "main.dart.js" fallbacks. Rewrite every
+          # quoted occurrence so the script URL the loader inserts is versioned.
+          needle = '"main.dart.js"'
+          if needle not in boot:
+              raise SystemExit('::error::flutter_bootstrap.js does not reference "main.dart.js"')
+          count = boot.count(needle)
+          boot = boot.replace(needle, f'"main.dart.js?v={ver}"')
+          expected = f'"mainJsPath":"main.dart.js?v={ver}"'
+          if expected not in boot:
+              raise SystemExit(
+                  "::error::mainJsPath was not rewritten; Flutter's loader would still fetch unversioned main.dart.js"
+              )
+          if needle in boot:
+              raise SystemExit('::error::unversioned "main.dart.js" remains in flutter_bootstrap.js')
+          load_at = boot.rfind("_flutter.loader.load")
+          if load_at < 0:
+              raise SystemExit("::error::flutter_bootstrap.js has no _flutter.loader.load call")
+          invocation = boot[load_at:].lstrip()
+          if not invocation.startswith("_flutter.loader.load();"):
+              raise SystemExit(
+                  "::error::flutter_bootstrap.js still configures a service worker: "
+                  + invocation.splitlines()[0][:180]
+              )
+
+          pathlib.Path(index_path).write_text(index)
+          pathlib.Path(boot_path).write_text(boot)
+          print(f"Rewrote {count} main.dart.js reference(s); loader call is _flutter.loader.load();")
+          PY
 
       - name: Verify domain-root index and loader
         run: |
@@ -81,6 +203,17 @@ jobs:
             exit 1
           fi
           test -f build/web/.htaccess
+          grep -q 'src="flutter_bootstrap.js?v=' build/web/index.html
+          grep -q 'href="manifest.json?v=' build/web/index.html
+          grep -q '"mainJsPath":"main.dart.js?v=' build/web/flutter_bootstrap.js
+          if [ ! -f build/web/flutter_service_worker.js ] || [ -s build/web/flutter_service_worker.js ]; then
+            echo "flutter_service_worker.js must exist and be empty"
+            exit 1
+          fi
+          # find -type f includes dotfiles and empty files. The FTPS upload
+          # must keep .htaccess and the empty worker in the set.
+          find build/web -type f -print | grep -qx 'build/web/.htaccess'
+          find build/web -type f -print | grep -qx 'build/web/flutter_service_worker.js'
           echo "build/web layout:"
           find build/web -maxdepth 2 -printf '%P\n' | sort | head -80
 
