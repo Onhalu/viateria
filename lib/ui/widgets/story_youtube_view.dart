@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../theme/brand_colors.dart';
+
 import 'story_youtube_view_io.dart'
     if (dart.library.html) 'story_youtube_view_web.dart'
     if (dart.library.js_interop) 'story_youtube_view_web.dart'
@@ -22,7 +24,7 @@ class StoryYoutubeEmbed extends StatelessWidget {
     if (_inWidgetTest) {
       return ColoredBox(
         key: Key('story-youtube-$videoId'),
-        color: const Color(0xFFF3EFE5),
+        color: BrandColors.cream,
         child: Center(child: Text(videoId)),
       );
     }

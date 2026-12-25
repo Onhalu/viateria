@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:viateria/l10n/app_strings.dart';
 import 'package:viateria/theme/app_theme.dart';
 import 'package:viateria/theme/brand_assets.dart';
+import 'package:viateria/ui/widgets/challenge_cta_panel.dart';
 
 const _forbidden = [
   '0xFFD4A017',
@@ -31,11 +32,14 @@ Iterable<String> _codeWithoutComments(String source) sync* {
 
 void main() {
   test('AppTheme and MapPalette share BrandColors tokens', () {
-    expect(BrandColors.forest, const Color(0xFF35483C));
+    expect(BrandColors.forest, const Color(0xFF1E3B2F));
     expect(BrandColors.sage, const Color(0xFF9C9A7B));
     expect(BrandColors.shellFill, const Color(0xFF7D8B6A));
     expect(BrandColors.shellFill, isNot(BrandColors.sage));
-    expect(BrandColors.cream, const Color(0xFFF3EFE5));
+    expect(BrandColors.cream, const Color(0xFFF3E9D5));
+    expect(BrandColors.accent, const Color(0xFFFF3EA5));
+    expect(BrandColors.accentHex, '#FF3EA5');
+    expect(AppTheme.accent, BrandColors.accent);
     expect(BrandColors.neutral, const Color(0xFFFAF8F2));
     expect(BrandColors.beige, const Color(0xFFD8CDB8));
     expect(BrandColors.bark, const Color(0xFF756653));
@@ -103,7 +107,7 @@ void main() {
     );
     expect(
       theme.filledButtonTheme.style?.backgroundColor?.resolve({}),
-      BrandColors.forest,
+      BrandColors.accent,
     );
     expect(
       theme.filledButtonTheme.style?.foregroundColor?.resolve({}),
@@ -118,7 +122,7 @@ void main() {
       BrandColors.forest,
     );
     expect(theme.chipTheme.backgroundColor, BrandColors.beige);
-    expect(theme.chipTheme.selectedColor, BrandColors.forest);
+    expect(theme.chipTheme.selectedColor, BrandColors.accent);
     expect(theme.chipTheme.labelStyle?.color, BrandColors.forest);
     expect(theme.chipTheme.secondaryLabelStyle?.color, BrandColors.cream);
     expect(
@@ -131,6 +135,39 @@ void main() {
     );
     expect(theme.extension<AppButtonSizes>()?.lHeight, 52);
     expect(theme.extension<AppButtonSizes>()?.gapFloating, 32);
+  });
+
+  test('hot pink stays below WCAG AA for normal text', () {
+    final white = contrastRatio(const Color(0xFFFFFFFF), BrandColors.accent);
+    final forest = contrastRatio(BrandColors.forest, BrandColors.accent);
+    final cream = contrastRatio(BrandColors.cream, BrandColors.accent);
+    expect(white, closeTo(3.24, 0.02));
+    expect(forest, closeTo(3.77, 0.02));
+    expect(cream, closeTo(2.69, 0.02));
+    expect(white, lessThan(4.5));
+    expect(forest, lessThan(4.5));
+    expect(cream, lessThan(3));
+  });
+
+  testWidgets('hero accent title marks the last word', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: AccentTitle(
+          text: 'Podzim v Beskydech',
+          textKey: Key('accent-title'),
+          style: TextStyle(color: BrandColors.cream, fontSize: 24),
+        ),
+      ),
+    );
+    final text = tester.widget<Text>(find.byKey(const Key('accent-title')));
+    expect(text.style?.color, BrandColors.cream);
+    final span = text.textSpan! as TextSpan;
+    expect((span.children!.first as TextSpan).text, 'Podzim v ');
+    final last = span.children!.last as TextSpan;
+    expect(last.text, 'Beskydech');
+    expect(last.style?.color, BrandColors.accent);
+    expect(last.style?.decoration, TextDecoration.underline);
+    expect(last.style?.decorationColor, BrandColors.accent);
   });
 
   test('user-facing appName is VANDERY in cs, en and de', () {

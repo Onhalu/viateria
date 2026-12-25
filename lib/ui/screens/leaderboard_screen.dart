@@ -266,7 +266,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       key: const Key('leaderboard-retry'),
                       onPressed: _load,
                       style: FilledButton.styleFrom(
-                        backgroundColor: BrandColors.forest,
+                        backgroundColor: BrandColors.accent,
                         foregroundColor: BrandColors.cream,
                       ),
                       child: Text(strings.leaderboardRetry),

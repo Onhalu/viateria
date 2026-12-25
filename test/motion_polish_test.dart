@@ -59,8 +59,9 @@ void main() {
     expect(BrandColors.shellFill, const Color(0xFF7D8B6A));
     expect(BrandColors.error, const Color(0xFFBA1A1A));
     expect(BrandColors.sage, const Color(0xFF9C9A7B));
-    expect(BrandColors.forest, const Color(0xFF35483C));
-    expect(BrandColors.cream, const Color(0xFFF3EFE5));
+    expect(BrandColors.forest, const Color(0xFF1E3B2F));
+    expect(BrandColors.cream, const Color(0xFFF3E9D5));
+    expect(BrandColors.accent, const Color(0xFFFF3EA5));
     expect(BrandColors.neutral, const Color(0xFFFAF8F2));
   });
 

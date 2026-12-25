@@ -1,5 +1,7 @@
 import 'package:maplibre_gl/maplibre_gl.dart';
 
+import '../theme/brand_colors.dart';
+
 /// MapLibre style + camera constants shared by every map surface.
 ///
 /// Production style is injected at compile time:
@@ -45,18 +47,18 @@ abstract final class MapStyleConfig {
   static const inChallengeDiskStrokeWidth = 2.0;
   static const verifiedDiskStrokeWidth = 1.5;
 
-  /// Opaque cream `#F3EFE5` for in-challenge disks. Full opacity so the pin
+  /// Opaque cream for in-challenge disks. Full opacity so the pin
   /// in front covers the disk and glyph of the pin behind it.
-  static const diskFillColor = '#F3EFE5';
+  static const diskFillColor = BrandColors.creamHex;
 
   /// Opaque neutral `#FAF8F2` for places outside the open challenge.
   static const outsideDiskFill = '#FAF8F2';
 
   static const diskLayerId = 'poi-disks';
-  static const forestHex = '#35483C';
-  static const sageHex = '#9C9A7B';
-  static const barkHex = '#756653';
-  static const creamHex = '#F3EFE5';
+  static const forestHex = BrandColors.forestHex;
+  static const sageHex = BrandColors.sageHex;
+  static const barkHex = BrandColors.barkHex;
+  static const creamHex = BrandColors.creamHex;
   static const neutralHex = '#FAF8F2';
 
   /// `placeState`: verified > inChallenge > outside. Disk fill and ring use it.

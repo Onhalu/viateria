@@ -454,7 +454,7 @@ class _CategoryVisitCard extends StatelessWidget {
                 fontSize: 20,
                 height: 1.2,
                 fontWeight: FontWeight.w700,
-                color: BrandColors.forest,
+                color: BrandColors.accent,
               ),
             ),
           ],

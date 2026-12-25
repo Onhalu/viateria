@@ -339,11 +339,10 @@ class CroppedCover extends StatelessWidget {
           left: pad,
           right: pad,
           bottom: wide ? 16 : 12,
-          child: Text(
-            title,
-            key: const Key('challenge-title'),
+          child: AccentTitle(
+            text: title,
+            textKey: const Key('challenge-title'),
             maxLines: wide ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
             style: BrandTypography.display(
               fontSize: wide ? 28 : 24,
               color: BrandColors.cream,

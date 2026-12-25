@@ -426,7 +426,7 @@ void main() {
       find.byKey(const Key('promo-tag-promo-1')),
     );
     final decoration = tag.decoration! as BoxDecoration;
-    expect(decoration.color, BrandColors.sage);
+    expect(decoration.color, BrandColors.accent);
     expect(decoration.borderRadius, BorderRadius.circular(999));
     expect(tag.padding, const EdgeInsets.symmetric(horizontal: 10, vertical: 4));
     expect(find.text('Promo'), findsOneWidget);

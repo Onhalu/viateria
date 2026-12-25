@@ -7,6 +7,7 @@ import '../../domain/catalog_query.dart';
 import '../../l10n/app_strings.dart';
 import '../../l10n/locale_controller.dart';
 import '../../models/models.dart';
+import '../../theme/accent_title.dart';
 import '../../theme/brand_colors.dart';
 import '../layout/breakpoints.dart';
 import 'app_network_image.dart';
@@ -240,10 +241,9 @@ class _HeroSlide extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      title,
+                    AccentTitle(
+                      text: title,
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: BrandColors.cream,
                         fontSize: 20,
@@ -498,11 +498,11 @@ class _FeaturedArrow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: BrandColors.cream.withValues(alpha: 0.95),
                     shape: BoxShape.circle,
-                    boxShadow: const [
+                    boxShadow: [
                       BoxShadow(
-                        color: Color(0x2635483C),
+                        color: BrandColors.forest.withValues(alpha: 0x26 / 255),
                         blurRadius: 8,
-                        offset: Offset(0, 2),
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
@@ -946,10 +946,10 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: active ? BrandColors.forest : BrandColors.cream,
+        color: active ? BrandColors.accent : BrandColors.cream,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: active ? BrandColors.forest : BrandColors.beige,
+          color: active ? BrandColors.accent : BrandColors.beige,
         ),
       ),
       child: Text(

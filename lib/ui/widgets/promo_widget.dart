@@ -201,7 +201,7 @@ class _PromoTag extends StatelessWidget {
       key: Key('promo-tag-$id'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: BrandColors.sage,
+        color: BrandColors.accent,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(

@@ -148,9 +148,9 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: BrandColors.forest,
+          backgroundColor: BrandColors.accent,
           foregroundColor: BrandColors.onPrimary,
-          disabledBackgroundColor: BrandColors.forest.withValues(alpha: 0.4),
+          disabledBackgroundColor: BrandColors.accent.withValues(alpha: 0.4),
           disabledForegroundColor: BrandColors.onPrimary,
           padding: _buttonPadding,
           minimumSize: const Size.fromHeight(AppTheme.ctaHeight),

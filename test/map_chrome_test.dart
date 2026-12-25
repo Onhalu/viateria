@@ -12,13 +12,14 @@ import 'helpers/map_harness.dart';
 
 void main() {
   test('map palette replaces gold/moss/old forest/old bark on map UI', () {
-    expect(MapPalette.forest, const Color(0xFF35483C));
+    expect(MapPalette.forest, const Color(0xFF1E3B2F));
     expect(MapPalette.sage, const Color(0xFF9C9A7B));
-    expect(MapPalette.cream, const Color(0xFFF3EFE5));
+    expect(MapPalette.cream, const Color(0xFFF3E9D5));
+    expect(MapPalette.accent, const Color(0xFFFF3EA5));
     expect(MapPalette.neutral, const Color(0xFFFAF8F2));
     expect(MapPalette.beige, const Color(0xFFD8CDB8));
     expect(MapPalette.bark, const Color(0xFF756653));
-    expect(MapPalette.creamFill.toARGB32(), 0xF0F3EFE5);
+    expect(MapPalette.creamFill.toARGB32(), 0xF0F3E9D5);
     expect(MapOverlayColors.fill, MapPalette.creamFill);
     expect(MapOverlayColors.accent, MapPalette.forest);
     expect(MapOverlayColors.surface, MapPalette.cream);
@@ -30,10 +31,10 @@ void main() {
     expect(MapPalette.forest, isNot(const Color(0xFF1B4332)));
     expect(MapPalette.bark, isNot(const Color(0xFF3D2914)));
     expect(MapOverlayColors.fill, isNot(const Color(0xE61A1A1A)));
-    expect(MapPalette.forestHex, '#35483C');
+    expect(MapPalette.forestHex, '#1E3B2F');
     expect(MapPalette.sageHex, '#9C9A7B');
-    expect(MapPalette.creamRgba94, 'rgba(243, 239, 229, 0.94)');
-    expect(MapStyleConfig.diskFillColor, '#F3EFE5');
+    expect(MapPalette.creamRgba94, 'rgba(243, 233, 213, 0.94)');
+    expect(MapStyleConfig.diskFillColor, '#F3E9D5');
     expect(MapStyleConfig.outsideDiskFill, '#FAF8F2');
     expect(MapPalette.verifiedDiskHex, '#9C9A7B');
     expect(MapPalette.verifiedDiskHex, MapStyleConfig.verifiedDiskFill);
@@ -45,10 +46,10 @@ void main() {
     expect(MapStyleConfig.verifiedDiskFill, isNot(MapStyleConfig.forestHex));
     expect(MapStyleConfig.verifiedDiskFill, isNot('#B8860B'));
     expect(MapStyleConfig.verifiedDiskFill, isNot('#D4A017'));
-    expect(MapStyleConfig.forestHex, '#35483C');
+    expect(MapStyleConfig.forestHex, '#1E3B2F');
     expect(MapStyleConfig.sageHex, '#9C9A7B');
     expect(MapStyleConfig.barkHex, '#756653');
-    expect(MapStyleConfig.diskFillColor, '#F3EFE5');
+    expect(MapStyleConfig.diskFillColor, '#F3E9D5');
   });
 
   test('full and compact chrome sizes', () {
